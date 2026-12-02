@@ -1,201 +1,76 @@
-# 破晓（PowlShaw）V5.10.1 双模型协同总控实操手册（人类指挥官专用）
+# 破晓（PowlShaw）V5.10.1 三模型协同总控实操手册（人类指挥官专用 · P1 起步版）
 
 > **本手册只给你本人看，不需要发给模型。**
-> 你只需要按本手册从上往下打勾执行：复制粘贴对应的 PowerShell 命令、在对应软件里 `@` 挂载指定文件、粘贴现成写好的启动 Prompt，即可驱动 **DSH（GPT-6.2 Sol）** 与 **Antigravity（Gemini 4 Carbon）** 自动完成从零清基到全站上线的全部工作，且互不踩踏文件、最大化节省 Carbon 稀缺额度。
+> 当前进度：**Phase 0（清基、锁依赖、冻结契约、切出双工作树 `v5.10.1-phase0`）已完成**。本手册直接从 **P1** 衔接至 **P7 上线**，采用 **「单工作树交替（`ds4.1flash` 80% 强约束堆量初建 → `GPT-6.2 Sol` 20% 破防点穴收束）× `Gemini 4 Carbon` 独立 UI 树」** 架构，在零文件冲突、零质量折损前提下节省约 **75%–80% 的 6.2 Sol 额度**。
 
----
+## 一、四份核心文件与双工作树布局速览
 
-## 一、三份核心文件与三目录物理布局速览
-
-### 1. 你手头的三份文件各司其职
+### 1. 你手头的四份文件各司其职
 
 | 文件路径 | 给谁用 | 作用 |
 | --- | --- | --- |
-| `docs/handoff/OPERATOR-RUNBOOK.md` | **仅你本人阅读** | 你的总控台剧本：教你配插件、开技能、建目录、每阶段发什么文件与粘贴什么 Prompt |
-| `docs/handoff/SOL62-EXECUTION-SPEC.md` | **发给 DSH（GPT-6.2 Sol）** | 6.2 Sol 的纯机器施工总契约（含 50 表底座、安全沙盒、816 份历史迁移与红队双步 TDD 铁律） |
-| `docs/handoff/CARBON-EXECUTION-SPEC.md` | **发给 Antigravity（Gemini 4 Carbon）** | Carbon 的纯机器施工总契约（含东亚季刊排印、动效、`flash` 子代理分流省流规则与四断点浏览器验收） |
+| `docs/handoff/OPERATOR-RUNBOOK.md` | **仅你本人阅读** | 你的总控台剧本：P1–P7 每一步开什么模型、挂载什么文件、粘贴哪段 Prompt 与 PowerShell 合流命令 |
+| `docs/handoff/DS41FLASH-EXECUTION-SPEC.md` | **发给 DSH（`ds4.1flash`）** | 第一棒主力契约：用充裕额度执行微任务全量初建、80–120 条穷举测试、十二铁律二轮自检与 `relay-flash-to-sol.md` 索引 |
+| `docs/handoff/SOL62-EXECUTION-SPEC.md` | **发给 DSH（`GPT-6.2 Sol`）** | 第二棒精悍收束契约：跳过机械代码，专做 10–20 条破防红队、高危模块点穴修补、机械返工退回与 `state-core.md` 封板 |
+| `docs/handoff/CARBON-EXECUTION-SPEC.md` | **发给 Antigravity（`Gemini 4 Carbon`）** | 前端设计系统、排印装帧、动效、内置 `flash` 子代理分流与四断点浏览器验收契约（保持原版不变） |
 
-### 2. 本地磁盘三目录隔离架构（Phase 0 完成后成型）
+### 2. 本地磁盘三目录布局（保持现有双工作树零改动）
 
 | 本地绝对路径 | Git 分支 | 绑定的软件与模型 | 你的操作准则 |
 | --- | --- | --- | --- |
-| `e:\Tzimtzum\powlshaw` | `main` | **无常驻模型（主仓合并枢纽）** | 仅在 Phase 0 初始化时用一次；P1 起保持干净，只在这里执行合并（`git merge`）与打 Tag |
-| `e:\Tzimtzum\powlshaw-core` | `feat/core` | **DSH 桌面端 × GPT-6.2 Sol** | DSH 永远只打开这个文件夹（负责约 60% 工作量：数据库、后端、安全、算法、迁移、测试） |
-| `e:\Tzimtzum\powlshaw-ui` | `feat/ui` | **Antigravity × Gemini 4 Carbon** | Antigravity 从 P1 起永远只打开这个文件夹（负责约 40% 工作量：设计系统、页面、动效、实机验收） |
+| `e:\Tzimtzum\powlshaw` | `main` | **无常驻模型（主仓合并枢纽）** | 保持干净，只在这里执行 `git merge` 与打阶段 Tag |
+| `e:\Tzimtzum\powlshaw-core` | `feat/core` | **DSH 桌面端（`ds4.1flash` 第一棒 → `GPT-6.2 Sol` 第二棒交替）** | DSH 永远只打开这个目录；每阶段先切 `ds4.1flash` 新会话跑完，再切 `GPT-6.2 Sol` 新会话收束 |
+| `e:\Tzimtzum\powlshaw-ui` | `feat/ui` | **Antigravity × `Gemini 4 Carbon`** | Antigravity 永远只打开这个目录；P1 与后端全并行，P2–P6b 在后端合流后一步直连真库 |
 
----
+## 二、开工前软件配置速查（DSH 双模型切换 + Antigravity）
 
-## 二、开工前一次性软件配置清单（插件、Skills 与模型档位）
+### 2.1 DSH 桌面端（`e:\Tzimtzum\powlshaw-core`）
 
-在正式跑阶段任务前，花 2 分钟核对两个软件的开关状态：
+1. **第一棒（主力初建）**：模型切为 **`ds4.1flash`**，开启工作区文件读写与本地终端执行权限（允许自主循环跑 `pnpm test`、`pnpm typecheck`、`pnpm verify` 与 `git commit`）。
+2. **第二棒（破防收束）**：**务必先点 New Session 新建干净会话**，再把模型切为 **`GPT-6.2 Sol`（High；P2 沙盒 / P4 盲审 / P5 防剧透可开 xHigh）**，绝不沿用 Flash 的超长上下文！
+3. **必开 Skills**：`ff-develop`、`ff-debug`、`ff-perf`、`ff-review`、`ff-update`、`ff66ccff`。
 
-### 2.1 Google Antigravity（运行 Gemini 4 Carbon）配置
+### 2.2 Google Antigravity（`e:\Tzimtzum\powlshaw-ui`）
 
-1. **模型档位**：顶部模型选择器固定选 **`Gemini 4 Carbon (High)`**。
-   - *省额度说明*：不需要你手动来回切轻量模型！`CARBON-EXECUTION-SPEC.md` 已经写入硬指令——凡遇到 `/desk/admin`、`/desk/curator`、`/login`、`/inbox` 等机械后台表单，Carbon 会自动在内部调用 `invoke_subagent(Model: "flash")` 派发免费/轻量子代理去拼装，把你宝贵的 Carbon 主额度 100% 留给视觉样张、装帧与动效。
-2. **必开插件（Plugins Manager 中确认处于 Enabled 状态）**：
-   - ✅ **`modern-web-guidance-plugin`**：必开！确保 `<ViewTransition>`、CSS Anchor Positioning、`@theme inline`、CSS Custom Highlight API 用最新现代标准而非过时写法。
-   - ✅ **`agentic-bundle-web-app`**：必开！提供 `frontend-design`、`build-ui`、`ui-a11y`、`ui-states`、`tailwind-patterns`、`nextjs-app-router-patterns`。
-   - ✅ **`vercel-plugin`**：必开！提供 Next.js `'use cache'` / `cacheComponents` 缓存边界核验与部署指南。
-   - ✅ **`superpowers`**：必开！提供子代理编排与完工前强验证纪律（`verification-before-completion`）。
-   - ✅ **`context-mode`** 与 **`context7`**：必开！前者防止长构建日志撑爆上下文，后者供实时查 Next.js 16.4 / React 19.3 / Tiptap 最新 API。
-   - ✅ **`chrome-devtools-plugin`**（配合 Antigravity 原生内置 `browser` 子代理）：必开！用于自动跑 `360px/768px/1280px/1440px` 四断点昼夜截屏与 `CLS <= 0.01` 实机验收。
-   - ✅ **`antigravity-sidecar-studio`** 与 **`agy-powertools`**：保持开启，方便预览样张/PDF 与监控上下文占用。
-3. **建议临时关闭的无关插件（省工具描述 Token 小窍门）**：
-   - 可在 Plugins Manager 临时关闭与本项目无关的第三方连接插件：`figma`、`firebase`、`gdocs`、`gdrive`、`gsheets`、`gslides`、`sentry`。每关一个无关 MCP 插件，每轮对话都能省下数千个系统提示词 Token！
-4. **会话与斜杠命令使用黄金法则**：
-   - **每进入一个新阶段（如 P1 结束进 P2），强烈建议点击 `+ New Conversation` 新建干净对话**！切勿一个对话从 P1 聊到 P7（上下文越长越慢且费额度）。
-   - 如果希望某个大阶段让 Carbon 一口气跑到底不停顿，可在该阶段启动 Prompt 最前面加上 **`/goal `**。
+1. **模型档位**：顶部固定选 **`Gemini 4 Carbon (High)`**（Tier-B 机械后台表单仍由 Carbon 自动派发内置 `flash` 子代理）。
+2. **必开插件**：`modern-web-guidance-plugin`、`agentic-bundle-web-app`、`vercel-plugin`、`superpowers`、`context-mode`、`context7`、`chrome-devtools-plugin`、`antigravity-sidecar-studio`、`agy-powertools`（无关插件如 `figma`/`firebase`/`gdocs` 等可继续保持关闭省 Token）。
+3. **换新对话原则**：每进入下一阶段，务必新建干净会话（`+ New Conversation`）。
 
----
+### 2.3 P1 开工前 10 秒准备（把新版三份文档入库同步到双工作树）
 
-### 2.2 DSH 桌面端（运行 GPT-6.2 Sol）配置
-
-1. **模型与推理强度**：模型选择 **`GPT-6.2 Sol`**，推理档位设为 **`High`**（遇到 P2 CSS 沙盒、P4 盲审状态机、P5 防剧透 SQL、P6a 五维引擎时可开 **`xHigh`**）。
-2. **权限设置**：开启当前工作区的文件读写与本地终端执行权限（允许自动执行 `pnpm test`、`pnpm typecheck`、`pnpm verify` 与本地 `git commit`，使它能自主跑完“红灯→写代码→绿灯”闭环）。
-3. **必开 Skills（你本机 `C:\Users\DZxya\.dsh\skills` 已安装齐全，确认开启即可）**：
-   - ✅ **`ff-initial`**（Phase 0a 清空旧仓与搭 Monorepo 时自动使用）
-   - ✅ **`ff-develop`**（P1–P6b 核心主力：自动拆解 `tasks-core-pX.md`、锁定独占文件白名单并派发干净子代理跑红绿 TDD）
-   - ✅ **`ff-debug`**（单测报错卡壳时自动切入根因排查，防止盲改测试断言）
-   - ✅ **`ff-perf`**（P1 双列分词、P3 816 份文件清洗、P5 大 EPUB 流式拆章性能基准校验）
-   - ✅ **`ff-review`**（每阶段收尾自动对 `git diff` 做鉴权旁路、ULID 泄露、外键与缓存标签审查）
-   - ✅ **`ff-update`** 与 **`ff66ccff`**（干净提交并生成 `docs/handoff/state-core.md` 交接指针）
-4. **跨阶段换新窗口原则**：同样地，**每做完一个阶段合入 `main` 后，在 DSH 里新建一个全新会话（New Session）再开始下一阶段**，防止长上下文稀释 6.2 Sol 的注意力。
-
----
-
-## 三、Step 0：开工前本地仓库准备（你在 PowerShell 执行一次，30 秒）
-
-当前 `e:\Tzimtzum\powlshaw` 里还有一些旧 `v0.3.0` 的零碎未提交修改，以及同级空的中文括号目录 `powlshaw（dsh）`。请打开 **PowerShell**，整段复制粘贴运行以下命令完成干净封存：
-
-```powershell
-# 1. 删除同级空的中文全角括号目录（防止后续 Node/PostCSS 路径转义踩坑）
-if (Test-Path "e:\Tzimtzum\powlshaw（dsh）") {
-  Remove-Item -Path "e:\Tzimtzum\powlshaw（dsh）" -Force -Recurse
-}
-
-# 2. 进入主仓库，撤销旧 v0.3.0 追踪文件的临时改动（保留未追踪的新规格与飞鸟图标蓝本）
-Set-Location "e:\Tzimtzum\powlshaw"
-git checkout -- .
-
-# 3. 将工程宪章 AGENTS.md、V5.10.1 全套规格与本次生成的三份交接手册正式提交到 main 基线
-git add AGENTS.md docs/superpowers/ docs/handoff/
-git commit -m "chore(spec): commit V5.10.1 frozen specs, AGENTS.md and dual-model playbooks"
-git status
-```
-
-看到 `working tree clean` 后，准备工作全部完成！下面正式开始发指令给两个模型。
-
----
-
-## 四、Phase 0 → P7 逐阶段傻瓜式实操流程（照单复制粘贴）
-
----
-
-### 阶段 0：清基、锁全量依赖、冻结共享契约与建双工作树
-
-> **为什么 Phase 0 要分 0a → 0b 串行在 `main` 做一次？**
-> 因为要把旧 `v0.3.0` 清空，并把后续全周期的 `pnpm-lock.yaml` 依赖锁和 `packages/contracts/` 共享契约一次性定死在 `main` 上。这样切出双工作树后，两个模型从 P1 到 P7 再也不会因为改 `package.json` 发生合并冲突！
-
-#### 0.1【Phase 0a】在 DSH 发送给 6.2 Sol（清空旧仓 + 搭底座 + 50 表契约初稿 + 构建引擎）
-
-- **操作软件**：**DSH 桌面端（GPT-6.2 Sol）**
-- **打开工作区目录**：`e:\Tzimtzum\powlshaw`（注意：仅这一步打开主仓！）
-- **在输入框 `@` 挂载以下文件**：
-  - `@AGENTS.md`
-  - `@docs/handoff/SOL62-EXECUTION-SPEC.md`
-  - `@docs/superpowers/specs/v5/00-master.md`
-  - `@docs/superpowers/specs/v5/01-platform.md`
-- **复制粘贴发送以下 Prompt**：
-
-```text
-请启用 ff-initial 与 ff-develop 技能，严格按照 @AGENTS.md 与 @docs/handoff/SOL62-EXECUTION-SPEC.md 中的【Phase 0a】章节执行主仓初始化：
-1. 第一时间先将 apps/web/public/apple-touch-icon.png 备份复制到 apps/web/assets/brand/apple-touch-icon.png 并校验文件大小为 14026 字节，随后清空 v0.3.0 遗留业务代码（严禁删除 .git、AGENTS.md、apps/web/AGENTS.md、docs/superpowers/**、docs/handoff/** 与备份图标）。
-2. 建立 pnpm workspace（apps/web, packages/contracts, packages/db, tools/asset-pipeline, tools/legacy-migration），一次性安装齐 Phase 0a 规定的全阶段核准依赖并锁定 pnpm-lock.yaml，配置 next.config.ts（开启 cacheComponents: true，禁 authInterrupts，配齐安全响应头与 /feed.xml 等协议 rewrite）及根级 pnpm verify 脚本。
-3. 通读 docs/superpowers/specs/v5/00-master.md 至 10-legacy-migration.md 各篇的数据章节，完整编写 @powlshaw/contracts 的常量枚举、16 类 cacheTag、10 项 site_settings Zod Schema、50 张表实体与脱敏公开 DTO 初稿，以及 src/algorithms/ 下的 5 个纯函数（countNetWords、rebindTextAnchor、evaluateScoringExpr、computeSaddleStitchSheets、shuffle）并配齐 Vitest 单测。
-4. 完整实现 @powlshaw/asset-pipeline 下的四大 Node 构建引擎（纯 JS/WASM 字体分片与 PS-CJK-Punct 抽取、sharp+potrace+svgo 1.5px 净线距矢量化、256x256 无缝 AVIF 纸纹、culori 对比度与 OKLab 色盲模拟校验器）并跑通单测。
-5. 确保主仓 pnpm verify 100% 全绿通过后，在 main 分支完成干净提交并汇报。
-```
-
-- **6.2 Sol 跑完后你检查**：终端 `pnpm verify` 全绿，且 `git status` 干净。关闭 DSH 当前工作区。
-
----
-
-#### 0.2【Phase 0b】在 Antigravity 发送给 Carbon（终审冻结契约 + 写 `site-copy.ts` 文学词典 + 三路由壳）
-
-- **操作软件**：**Google Antigravity（Gemini 4 Carbon High）** —— **新建干净对话**
-- **打开工作区目录**：`e:\Tzimtzum\powlshaw`
-- **在输入框 `@` 挂载以下文件**：
-  - `@AGENTS.md`
-  - `@docs/handoff/CARBON-EXECUTION-SPEC.md`
-  - `@docs/superpowers/specs/v5/00-master.md`
-  - `@docs/superpowers/specs/v5/02-design-system.md`
-  - `@docs/superpowers/specs/v5/09-home-archive-discovery.md`
-- **复制粘贴发送以下 Prompt**：
-
-```text
-请严格按照 @AGENTS.md 与 @docs/handoff/CARBON-EXECUTION-SPEC.md 中的【Phase 0b】章节在当前 main 分支执行契约终审与文学词典定稿：
-1. 全面审查 6.2 Sol 已生成的 packages/contracts/src/**，核对 V5.10.1 全部 14 项 P0 约束与公开 DTO 零私密字段泄露，补齐前端复杂视图组合 DTO 及严格自动推导的 CopyOverrideKey 类型。
-2. 依据 D66/D67 与「当代东亚独立文学季刊·克制温润的纸本文学气质」，完整编写 apps/web/src/config/site-copy.ts（覆盖 prologue/chrome/pages/desk/empty/errors 全部中文微文案、初始 15 条 18–36 字门廊短句池 DEFAULT_EPIGRAPH_POOL 及《破晓旧制》默认 Markdown 种子，零占位符遗漏）。
-3. 建立根 layout.tsx（默认 noindex、昼夜防闪烁内联初始化）、robots.ts（屏蔽全部 AI 训练爬虫）、sitemap.ts 薄壳及 (prologue)/(editorial)/(book)/_forbidden/_lore-teaser 可编译基础壳层骨架。
-4. 跑通 pnpm verify 全绿后，在 main 分支直接 git commit 完成 Phase 0 契约冻结。
-```
-
----
-
-#### 0.3【切出双独立英文工作树】你在 PowerShell 跑一次（15 秒）
-
-Phase 0b 提交完毕后，在 PowerShell 复制运行以下命令，正式一分为二：
+将本次生成的三份新版 Markdown 文件覆盖放入 `e:\Tzimtzum\powlshaw\docs\handoff\` 后，在 PowerShell 跑一次同步，让两个工作树立刻看到最新契约：
 
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"
-git tag v5.10.1-phase0
+git add docs/handoff/OPERATOR-RUNBOOK.md docs/handoff/DS41FLASH-EXECUTION-SPEC.md docs/handoff/SOL62-EXECUTION-SPEC.md
+git commit -m "chore(handoff): adopt 3-model workflow with ds4.1flash 80% build and sol 20% convergence"
 
-# 1. 创建给 DSH (6.2 Sol) 独占的后端工作树，并初始化依赖链接
-git worktree add -b feat/core ../powlshaw-core main
-Set-Location "e:\Tzimtzum\powlshaw-core"
-pnpm install --frozen-lockfile
-
-# 2. 创建给 Antigravity (Carbon) 独占的前端工作树，并初始化依赖链接
-Set-Location "e:\Tzimtzum\powlshaw"
-git worktree add -b feat/ui ../powlshaw-ui main
-Set-Location "e:\Tzimtzum\powlshaw-ui"
-pnpm install --frozen-lockfile
+Set-Location "e:\Tzimtzum\powlshaw-core"; git rebase main
+Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 ```
 
-> **重要切换动作（此后一直保持到项目结束！）**：
-> - 打开 **DSH 桌面端** → 将工作区切换到 **`e:\Tzimtzum\powlshaw-core`**
-> - 打开 **Google Antigravity** → 将工作区（File → Open Folder）切换到 **`e:\Tzimtzum\powlshaw-ui`**
-> - 主目录 `e:\Tzimtzum\powlshaw` 从现在起不再用任何编辑器改动代码，只用来跑合并脚本！
+## 三、P1 → P7 逐阶段傻瓜式实操流程（照单复制粘贴）
 
----
+### 阶段 P1：双窗口并行阶段（`powlshaw-core` Flash→Sol 接力 × `powlshaw-ui` Carbon D29 样张）
 
-### 阶段 P1：唯一双窗口全并行阶段（50 表底座 × D29 视觉定调样张）
+> **P1 推进方式**：`powlshaw-ui` 的 **P1-Carbon** 与 `powlshaw-core` 的 **P1-Flash** 互不依赖，你可以**立刻同时按下发送**！等 P1-Flash 跑完后，在 DSH 里新建会话切 **P1-Sol** 收束，两端都绿灯后统一合流。
 
-> **P1 推进方式**：下面 **P1-Sol** 和 **P1-Carbon** 互不依赖，你可以**同时在两个软件里新建对话并按下发送**，让它们双线齐飞！
+#### P1-Flash（第一棒）：在 DSH（`e:\Tzimtzum\powlshaw-core`）切 `ds4.1flash` 新建会话发送
 
-#### P1-Sol：在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话发送
-
-- **`@` 挂载文件**：
-  - `@AGENTS.md`
-  - `@docs/handoff/SOL62-EXECUTION-SPEC.md`
-  - `@docs/superpowers/specs/v5/01-platform.md`
-  - `@docs/superpowers/specs/v5/00-master.md`
+- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/DS41FLASH-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/01-platform.md`、`@docs/superpowers/specs/v5/00-master.md`
 - **复制粘贴 Prompt**：
 
 ```text
-当前位于 powlshaw-core 工作树（feat/core 分支）。请启用 ff-develop（L 档）、ff-review 与 ff-update 技能，严格按照 @docs/handoff/SOL62-EXECUTION-SPEC.md 的 §0 全局状态机与【P1】施工详单执行：
-1. 先研读 @docs/superpowers/specs/v5/01-platform.md 及 03–09 各篇 §5 数据表结构，按 Step 1 派发独立红队造测子代理编写 P1 全部红队测试夹具与失败单测（50 表外键违规插入与部分唯一索引断言、proxy.ts 30+ 路由越权与 HMAC 防伪造矩阵、FTS5 _s_ 跨句防误匹配、upload_jobs 330s 租约与 Fencing Token、灾备加密空库还原校验），确认初始红灯后独立 commit 锁死。
-2. 按 Step 2 实现 packages/db 全量 50 张表 Schema、seed-local.ts 本地演示种子库、双列保序 FTS5 分词器与 /api/health、本地 .local-storage/ 与 R2 双模三桶及 upload_jobs 状态机、src/proxy.ts 首字节真 403 门禁、以及 backup-disaster / backup-sovereign / restore-verify / cleanup-expired 全套脚本与 CI/冷备配置。
-3. 校验 tests/fixtures/ 零篡改，跑通 pnpm verify 与本地空库加密备份还原演练 100% 全绿，执行 ff-review 自审后提交并更新 docs/handoff/state-core.md。
+当前位于 powlshaw-core 工作树（feat/core 分支），你是第一棒主力施工官 ds4.1flash。请启用 ff-develop 技能，严格按照 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的 §0 状态机、§2 十二铁律防歪模板与【P1】微任务详单执行：
+1. 先研读 01-platform.md 及 03–09 各篇 §5 数据表结构，将 P1 拆解为 6–10 个微任务写入 docs/handoff/tasks-flash-p1.md，每完成 1 个微任务立即跑对应 vitest 与 pnpm typecheck 转绿再推进。
+2. 全量实现：packages/db 全部 50 张表 Drizzle Schema（严守 I-06 禁列、I-08 列名、I-10 可空外键与部分唯一索引 uniq_event_judge、I-11 三目标类型、I-12 needs_search_reindex）、连接工厂（PRAGMA foreign_keys=ON; WAL）、db-fk-check.ts、seed-local.ts；双列保序 FTS5 分词器（_s_ 哨兵）与 /api/health；本地 .local-storage/ 双模三桶与 upload_jobs 330s 租约 + Fencing Token 状态机及 4 个验权媒体路由；src/proxy.ts 首字节真 403 门禁与 HMAC 签名头；以及 backup-disaster / backup-sovereign / restore-verify / cleanup-expired 与冷备/CI 配置。
+3. 同步构建不少于 90 条用例的堆量测试网（tests/fixtures/flash-p1-*.json 与 tests/flash-p1-*.test.ts），覆盖 50 表外键正反测、30+ 路由权限矩阵、FTS5 跨句与转义、上传防炸弹与本地空库还原演练。
+4. 跑通 pnpm verify 100% 全绿后，强制执行一轮十二铁律自检，干净提交并输出精简精确索引交接单 docs/handoff/relay-flash-to-sol.md（严禁更新 state-core.md）。
 ```
 
-#### P1-Carbon：同时在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）新建会话发送
+#### P1-Carbon（同步并行）：在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）用 `Gemini 4 Carbon (High)` 新建会话发送
 
-- **`@` 挂载文件**：
-  - `@AGENTS.md`
-  - `@docs/handoff/CARBON-EXECUTION-SPEC.md`
-  - `@docs/superpowers/specs/v5/02-design-system.md`
+- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/02-design-system.md`
 - **复制粘贴 Prompt**：
 
 ```text
@@ -206,78 +81,93 @@ pnpm install --frozen-lockfile
 4. 构建 D29 视觉定调样张页，启动本地服务并派发内置 browser 子代理执行 360px/768px/1280px([A+ 21px])/1440px 四断点昼夜截屏与零水平溢出断言，跑通 pnpm verify 后提交并更新 docs/handoff/state-ui.md。
 ```
 
-#### P1 合流与签收命令（等两边都跑完绿灯后，在 PowerShell 执行）
+#### P1-Sol（第二棒收束）：等 P1-Flash 绿灯后，在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话切 `GPT-6.2 Sol` 发送
 
-1. 先在浏览器打开 Carbon 汇报的 D29 样张页面亲眼看一眼昼夜纸色、字体标点与飞鸟题饰，确认满意后运行以下合流脚本：
+- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/handoff/relay-flash-to-sol.md`、`@docs/superpowers/specs/v5/01-platform.md`
+- **复制粘贴 Prompt**：
+
+```text
+当前位于 powlshaw-core 工作树（feat/core 分支），第一棒 ds4.1flash 已完成 P1 全量初建与基础绿灯。请启用 ff-review 与 ff-update 技能，严格按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的 §0 省流收束状态机与【P1】破防红队靶点执行：
+1. 先读 @docs/handoff/relay-flash-to-sol.md 与 git diff --stat main...HEAD，仅精读高危索引文件（50 表外键/索引、src/proxy.ts、search-segmenter.ts、upload_jobs 租约与 Fencing Token、backup-disaster/restore-verify/cleanup-expired），跳过机械种子与 YAML。
+2. 在修改任何业务代码前，独立编写 12–16 条破防红队测试存入 tests/sol-redteam/p1.redteam.test.ts（HMAC 伪造与 >5s 重放、//evil.com 开放重定向、过期会话双清 Cookie、Fail-Closed 503、FTS5 _s_ 跨句与 % 转义、330s 租约与旧 fencing_token 拦截、缺失备份清单阻断 cleanup-expired、空库空桶加密还原全校验）并独立 commit 锁死 <SOL_REDTEAM_SHA>。
+3. 若击穿高危模块（<= 3 核心文件）则亲自点穴修补至全绿；若发现大面积机械缺陷（> 3 常规文件）则输出 docs/handoff/sol-rework-ticket.md 暂停退回 Flash 执行。
+4. 核验红队夹具零篡改，跑通 pnpm verify 全绿与 ff-review 终审后提交封板，并更新 docs/handoff/state-core.md 供 Carbon 联调。
+```
+
+#### P1 合流与双树共享库初始化（等 P1-Sol 与 P1-Carbon 都绿灯且你验收过 D29 样张后，在 PowerShell 执行）
 
 ```powershell
-# 1. 先将 6.2 Sol 的后端底座合入 main
+# 1. 合入后端 P1 底座
 Set-Location "e:\Tzimtzum\powlshaw"
 git merge --no-ff feat/core -m "feat(core): complete P1 50-table schema, proxy gate, R2 state machine and disaster backup"
 
-# 2. 让 powlshaw-ui 变基同步后端底座并跑一次联合门禁
+# 2. UI 树变基同步并跑联合门禁
 Set-Location "e:\Tzimtzum\powlshaw-ui"
 git rebase main
 pnpm verify
 
-# 3. 将 UI 设计系统合入 main 并打阶段 Tag，同步回 powlshaw-core
+# 3. 合入 UI 设计系统并打 P1 标签，同步回 powlshaw-core
 Set-Location "e:\Tzimtzum\powlshaw"
 git merge --no-ff feat/ui -m "feat(ui): complete P1 design system, fonts, etchings and D29 specimen"
 git tag v5.10.1-p1
 
 Set-Location "e:\Tzimtzum\powlshaw-core"
 git rebase main
+
+# 4. 一次性建立本地 SQLite 与模拟 R2 双工作树共享 Junction 联接（无需管理员权限）
+New-Item -ItemType Directory -Force -Path "e:\Tzimtzum\powlshaw\.shared-local-data", "e:\Tzimtzum\powlshaw\.shared-local-storage" | Out-Null
+foreach ($wt in @("e:\Tzimtzum\powlshaw-core", "e:\Tzimtzum\powlshaw-ui")) {
+  if (Test-Path "$wt\.local-data") { Remove-Item "$wt\.local-data" -Recurse -Force }
+  if (Test-Path "$wt\.local-storage") { Remove-Item "$wt\.local-storage" -Recurse -Force }
+  New-Item -ItemType Junction -Path "$wt\.local-data" -Target "e:\Tzimtzum\powlshaw\.shared-local-data" | Out-Null
+  New-Item -ItemType Junction -Path "$wt\.local-storage" -Target "e:\Tzimtzum\powlshaw\.shared-local-storage" | Out-Null
+}
+
+# 5. 生成本地开发种子库（具体命令以 state-core.md 汇报为准）
+Set-Location "e:\Tzimtzum\powlshaw-core"
 pnpm db:seed
 ```
-*(注：最后一行 `pnpm db:seed` 会在本地生成开发种子库，供下一阶段直连使用！)*
-*(注：关于各包 `package.json` 中的脚本命名，若 `db:seed` 位于 `apps/web/scripts/seed-local.ts`，也可运行 `pnpm --filter @powlshaw/web tsx scripts/seed-local.ts`，以 Sol 在 `state-core.md` 汇报的命令为准。)*
 
----
+### 阶段 P2 → P6b 统一五步黄金节拍
 
-### 阶段 P2 → P6b 统一推进黄金公式（后端先行合入 → 前端一步直连真库）
+从 **P2 到 P6b**，每阶段按固定 5 拍走：
+1. **第一棒（DSH · `ds4.1flash` 新会话）**：全量初建 + 80–120 条堆量测试 + 二轮自检 → 写 `relay-flash-to-sol.md`。
+2. **第二棒（DSH · `GPT-6.2 Sol` 新会话）**：定向精读高危索引 → 10–20 条破防红队 → 点穴收束与终审 → 更新 `state-core.md`。（*若 Sol 输出了 `sol-rework-ticket.md`，用文末【机械返工退回 Prompt】切回 Flash 1 分钟修完再回 Sol 封板。*）
+3. **中场合流（PowerShell 10 秒）**：`feat/core` 合入 `main`，`powlshaw-ui` 执行 `git rebase main`。
+4. **第三棒（Antigravity · `Gemini 4 Carbon` 新会话）**：直连真实后端与本地共享真库画 UI + 四断点浏览器验收。
+5. **阶段封板（PowerShell 10 秒）**：`feat/ui` 合入 `main` 打阶段 Tag，`powlshaw-core` 执行 `git rebase main`。
 
-从 **P2 开始到 P6b**，每一阶段都严格按这 **4 个固定节拍**走（彻底省去 Carbon 写假数据 Mock 和二次改接口的额度消耗）：
-1. **第一棒（DSH 6.2 Sol）**：新建干净会话 → 发当期 Prompt → 等 Sol 跑通 `pnpm verify` 提交；
-2. **中场合流（PowerShell 10 秒）**：把 `feat/core` 合入 `main`，并在 `powlshaw-ui` 执行 `git rebase main`（如果在 P3/P4/P6a 跑了历史迁移，顺手把 `.local-data/` 与 `.local-storage/` 软链或同步共享，下方脚本已为你写好一次性共享链接命令！）；
-3. **第二棒（Antigravity Carbon）**：新建干净会话 → 发当期 Prompt → Carbon 直接连真实后端和真实历史作品画完 UI 并跑内置浏览器四维验收；
-4. **阶段封板（PowerShell 10 秒）**：把 `feat/ui` 合入 `main` 打阶段 Tag，并在 `powlshaw-core` 执行 `git rebase main`。
+### 阶段 P2：身份与 13 平面马甲隔离、PostCSS `ws-` 沙盒与装帧工作台
 
-> **💡 一次性建立本地测试数据库双树共享软链接（P2 开工前在 PowerShell 跑一次即可）**：
-> 让 `powlshaw-core` 导入的本地 SQLite 数据库和本地模拟 R2 图片能被 `powlshaw-ui` 启动预览时直接零拷贝读取：
-> ```powershell
-> New-Item -ItemType Directory -Force -Path "e:\Tzimtzum\powlshaw\.shared-local-data", "e:\Tzimtzum\powlshaw\.shared-local-storage" | Out-Null
-> foreach ($wt in @("e:\Tzimtzum\powlshaw-core", "e:\Tzimtzum\powlshaw-ui")) {
->   if (Test-Path "$wt\.local-data") { Remove-Item "$wt\.local-data" -Recurse -Force }
->   if (Test-Path "$wt\.local-storage") { Remove-Item "$wt\.local-storage" -Recurse -Force }
->   New-Item -ItemType Junction -Path "$wt\.local-data" -Target "e:\Tzimtzum\powlshaw\.shared-local-data" | Out-Null
->   New-Item -ItemType Junction -Path "$wt\.local-storage" -Target "e:\Tzimtzum\powlshaw\.shared-local-storage" | Out-Null
-> }
-> ```
-> *（Windows `Junction` 目录联接无需管理员权限！跑完这一段，6.2 Sol 往 `.local-data` 导入的 816 份十年破晓文学真稿件，Carbon 在 `powlshaw-ui` 打开浏览器一秒直接呈现！）*
-
----
-
-### 阶段 P2：成员身份、13 平面马甲隔离、PostCSS `ws-` 沙盒与装帧工作台
-
-#### 第 1 步：在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话发给 6.2 Sol
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`、`@docs/superpowers/specs/v5/04-works-studio.md`
-- **复制粘贴 Prompt**：
+#### 第 1 步（P2-Flash）：DSH（`powlshaw-core`）切 `ds4.1flash` 新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/DS41FLASH-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`、`@docs/superpowers/specs/v5/04-works-studio.md`
+- **Prompt**：
 ```text
-请启用 ff-develop（L 档）、ff-review 与 ff-update 技能，严格按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的 §0 状态机与【P2】章节执行：
-1. Step 1 先派发独立红队子代理编写 P2 红队测试夹具与失败单测（含 50+ 条恶意 CSS/HTML/Tailwind 逃逸向量 tests/fixtures/p2-workskin-vectors.json、strictly_isolated 13 平面零泄露断言、邀请码 20 并发抢注断言、works.version 乐观锁 409 与 15 分钟撤稿边界断言），确认红灯后独立 commit 锁死。
-2. Step 2 实现 03 账号鉴权/双层防 DoS/隔离马甲/历史认领，以及 04 PostCSS ws- 无感沙盒与 HTML 消毒器、mammoth .docx 导入、长篇 work_chapters、work_drafts 暂存隔离、D22 下架全链路收拢与单层评论/标记接口，并更新本地种子数据。
-3. 核验 tests/fixtures/ 零改动，跑通 pnpm verify 全绿，经 ff-review 自审后提交并更新 docs/handoff/state-core.md。
+当前位于 powlshaw-core（feat/core），请启用 ff-develop，严格按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的 §0 状态机、§2 十二铁律与【P2】微任务详单执行：
+1. 拆解 tasks-flash-p2.md 逐模块实现并即时跑绿：03 身份鉴权（scrypt、并发邀请码、15m 重置口令、双层防 DoS auth_rate_limits、通用 action_rate_limits、账号封禁/退社双清 Cookie、strictly_isolated 13 平面零泄露、author-ownership 接口与历史认领）；04 PostCSS ws- 沙盒与 HTML 消毒器、mammoth .docx 导入、work_chapters/work_revisions/work_drafts 乐观锁发布、15 分钟撤稿与 D22 0 秒全链路收拢、work_marks 与单层扁平 comments，并更新 seed-local.ts。
+2. 构建不少于 100 条用例的堆量测试网（含 >= 80 条 tests/fixtures/flash-p2-workskin-vectors.json 消毒样本、并发邀请码、409 乐观锁、15m 撤稿、隔离马甲与 D22 级联测试）。
+3. 跑通 pnpm verify 全绿并完成十二铁律二轮自检，提交并更新 docs/handoff/relay-flash-to-sol.md（严禁更新 state-core.md）。
 ```
 
-#### 第 2 步：P2 中场合流（PowerShell）
+#### 第 2 步（P2-Sol）：DSH（`powlshaw-core`）新建会话切 `GPT-6.2 Sol`
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/handoff/relay-flash-to-sol.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`、`@docs/superpowers/specs/v5/04-works-studio.md`
+- **Prompt**：
+```text
+请启用 ff-review 与 ff-update，按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的 §0 省流状态机与【P2】破防红队靶点收束第一棒产出：
+1. 读 @docs/handoff/relay-flash-to-sol.md，仅精读高危索引（workskin-sandbox.ts、html-sanitizer.ts、auth_rate_limits、strictly_isolated 序列化出口、D22 收拢与乐观锁事务）。
+2. 先在 tests/sol-redteam/p2.redteam.test.ts 独立编写 12–16 条破防红队断言（CSS 注释拆分/大小写绕过/:has()/外部 url() 探针/!important 覆盖 /heimu/Tailwind 类逃逸、strictly_isolated 13 平面渗透、跨 IP 撞库不锁管理员、20 并发抢注、409 乐观锁、16m 拒撤与 D22 0 秒收拢）并独立 commit 锁死。
+3. 核心高危缺陷点穴修补（大面积机械问题写 sol-rework-ticket.md 退回 Flash），核验红队零篡改、pnpm verify 全绿与 ff-review 后提交封板并更新 docs/handoff/state-core.md。
+```
+
+#### 第 3 步（P2 中场合流 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/core -m "feat(core): complete P2 identity isolation, ws- sandbox and works backend"
 Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 ```
 
-#### 第 3 步：在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）新建会话发给 Carbon
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`、`@docs/superpowers/specs/v5/04-works-studio.md`
-- **复制粘贴 Prompt**：
+#### 第 4 步（P2-Carbon）：Antigravity（`powlshaw-ui`）新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`、`@docs/superpowers/specs/v5/04-works-studio.md`
+- **Prompt**：
 ```text
 /goal 请先读取 @docs/handoff/state-core.md 了解已就绪的 P2 真实后端接口，激活 modern-web-guidance、frontend-design 与 ui-states 技能，按 @docs/handoff/CARBON-EXECUTION-SPEC.md 的【P2】章节执行：
 1. 严格执行 Tier-B 分流：将 /login、/register、改密页、/desk 作品列表与认领表单、/desk/admin 邀请码与认领审批台、文末单层评论表单派发给 invoke_subagent(Model: "flash") 子代理复用 P1 原子控件拼装，主脑审查 git diff。
@@ -285,36 +175,43 @@ Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 3. 派发内置 browser 子代理完成高危 z-index 装帧不遮挡眉栏、未登录书房零私有请求及四断点 CLS <= 0.01 截屏验收，跑通 pnpm verify 后提交并更新 docs/handoff/state-ui.md。
 ```
 
-#### 第 4 步：P2 阶段封板（PowerShell）
+#### 第 5 步（P2 阶段封板 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/ui -m "feat(ui): complete P2 Tiptap studio, 8 book presets and author study"; git tag v5.10.1-p2
 Set-Location "e:\Tzimtzum\powlshaw-core"; git rebase main
 ```
 
----
-
 ### 阶段 P3：816 份历史作品真迁移 × 门廊「飞鸟归位」、季刊首页与全局检索
 
-#### 第 1 步：在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话发给 6.2 Sol
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/10-legacy-migration.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
-- **复制粘贴 Prompt**：
+#### 第 1 步（P3-Flash）：DSH（`powlshaw-core`）切 `ds4.1flash` 新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/DS41FLASH-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/10-legacy-migration.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
+- **Prompt**：
 ```text
-请启用 ff-develop（L 档）、ff-perf、ff-review 与 ff-update 技能，严格按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P3】章节执行：
-1. Step 1 先派发独立红队子代理编写 P3 失败单测（两轮迁移幂等断言、QQ/手机号 PII 零残留断言、exclude_author 防隐名差值泄露断言、冷僻字 /api/og 防豆腐块与私有作品素笺兜底断言、sitemap 白名单断言）并独立 commit 锁死。
-2. Step 2 开发 tools/legacy-migration 三阶段离线管线（100% 只读扫描 E:\Tzimtzum\通向无地\破晓相关，用 node-unrar-js GB18030 解包第四届 .rar、提取 OOXML 文本框/公式/脚注、自动补标纯外文段 lang、剔除第 9 届词频表与高危 PII、解析网站残骸.xml 重定向与拍平旧评、生成 literary-clock.json 与确定性 Base32 类 ULID），并在本地 .local-data/local.db 连跑两轮作品/WXR/时钟完整导入且通过 verify-migration.ts。
-3. 实现门廊/首页/漫游/归档查询、GET /api/search（7 公开组 + 本人气泡组）、GET /api/literary-clock、GET /api/og（Node Satori 迷你封面 + 冷僻字分片回退）、RSS /api/feed/*、sitemap 查询及文案热覆写 Action。
-4. 跑通 pnpm verify 与 verify-migration.ts 全绿，经 ff-review 自审后提交并更新 docs/handoff/state-core.md。
+当前位于 powlshaw-core（feat/core），请启用 ff-develop 与 ff-perf，严格按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的【P3】微任务详单执行：
+1. 拆解 tasks-flash-p3.md，完整开发 tools/legacy-migration 三阶段离线管线（100% 只读扫描 E:\Tzimtzum\通向无地\破晓相关，node-unrar-js GB18030 解包第四届 .rar、提取 OOXML 文本框/公式/脚注、自动补标纯外文段 lang、剔除第 9 届词频表与高危 PII、解析网站残骸.xml 重定向与拍平旧评、生成 literary-clock.json 与确定性 Base32 类 ULID），并在本地 .local-data/local.db 与 .local-storage/ 连跑两轮完整导入直至 verify-migration.ts 100% 全绿且高危 PII 命中数为 0。
+2. 全量实现门廊/首页/漫游/归档查询（严守 I-04 与 exclude_author NOT EXISTS 防隐名差值）、GET /api/search（7 公开组 + 1 私有气泡组）、GET /api/literary-clock、GET /api/og（Node Satori 迷你封面 + 冷僻字分片兜底 + 私有素笺）、RSS /api/feed/*、getSitemapEntries() 与文案热覆写 Action。
+3. 构建 >= 80 条堆量测试网，跑通 pnpm verify 与 verify-migration.ts 全绿，完成十二铁律二轮自检后提交并更新 docs/handoff/relay-flash-to-sol.md（附 verify-migration 摘要）。
 ```
 
-#### 第 2 步：P3 中场合流（PowerShell）
+#### 第 2 步（P3-Sol）：DSH（`powlshaw-core`）新建会话切 `GPT-6.2 Sol`
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/handoff/relay-flash-to-sol.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
+- **Prompt**：
+```text
+请启用 ff-review 与 ff-update，按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P3】破防红队靶点收束第一棒产出：
+1. 读 @docs/handoff/relay-flash-to-sol.md，核验 verify-migration 报告与 PII 零残留，跳过 816 份文件格式解析细节，仅精读 getArchiveWorks(exclude_author)、/api/search、/api/og、/api/feed/* 与 sitemap。
+2. 先在 tests/sol-redteam/p3.redteam.test.ts 编写 10–14 条破防红队断言（exclude_author 隐名差值侧信道渗透、/api/search 8 分组越权/剧透/隔离马甲渗透、/api/og 私有素笺零泄露与生僻字无缺字、RSS/Sitemap 零私有泄露）并独立 commit 锁死。
+3. 点穴修补高危漏洞（大面积机械问题写 sol-rework-ticket.md 退回 Flash），确认 pnpm verify 全绿与 ff-review 终审后封板并更新 docs/handoff/state-core.md。
+```
+
+#### 第 3 步（P3 中场合流 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/core -m "feat(core): complete P3 816-archive migration pipeline, search, OG and feeds"
 Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 ```
 
-#### 第 3 步：在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）新建会话发给 Carbon
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
-- **复制粘贴 Prompt**：
+#### 第 4 步（P3-Carbon）：Antigravity（`powlshaw-ui`）新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
+- **Prompt**：
 ```text
 /goal 本地数据库已导入十年破晓真实历史馆藏数据（详见 @docs/handoff/state-core.md）。请激活 modern-web-guidance 与 frontend-design 技能，按 @docs/handoff/CARBON-EXECUTION-SPEC.md 的【P3】章节执行：
 1. Tier-B 派发 flash 子代理拼装 /desk/admin/copy 全站文案覆写与门廊短句库管理台、首页简讯与宪章编辑台。
@@ -322,35 +219,42 @@ Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 3. 驱动内置 browser 子代理对真实历史稿件验证门廊飞鸟归位过渡、prefers-reduced-motion 直切、640/768/1024px 封面零挤压重叠与 CLS <= 0.01，跑通 pnpm verify 后提交并更新 docs/handoff/state-ui.md。
 ```
 
-#### 第 4 步：P3 阶段封板（PowerShell）
+#### 第 5 步（P3 阶段封板 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/ui -m "feat(ui): complete P3 prologue bird-return transition, quarterly home, wander, archive and search"; git tag v5.10.1-p3
 Set-Location "e:\Tzimtzum\powlshaw-core"; git rebase main
 ```
 
----
-
 ### 阶段 P4：正赛状态机、盲审零侧信道、ExcelJS 双向互导与三视角评议长卷
 
-#### 第 1 步：在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话发给 6.2 Sol
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/06-reviews-askbox.md`、`@docs/superpowers/specs/v5/10-legacy-migration.md`
-- **复制粘贴 Prompt**：
+#### 第 1 步（P4-Flash）：DSH（`powlshaw-core`）切 `ds4.1flash` 新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/DS41FLASH-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/06-reviews-askbox.md`、`@docs/superpowers/specs/v5/10-legacy-migration.md`
+- **Prompt**：
 ```text
-请启用 ff-develop（L 档）、ff-review 与 ff-update 技能，严格按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P4】章节执行：
-1. Step 1 先派发独立红队子代理编写 P4 失败单测（盲审 5 类侧信道零 user_id/零 ULID/参赛 admin 阻断渗透测试、含公式注入与分割线的 ExcelJS 三轮往返字节无损断言、自投隔离马甲拦截断言、提问箱单日第 4 条 429 与 askbox_mutes 实时 NOT EXISTS 合写过滤断言）并独立 commit 锁死。
-2. Step 2 实现 05 赛事状态机（<= 截稿毫秒守卫、GET /api/internal/cron/events-tick、submitted_sealed 封存、利益冲突锁、揭面事务 + after() 回写 FTS5）、06 评议与双轨 ExcelJS 互导、和纸提问箱（严禁建废弃列 muted_for_author_ids_json），并将历届 84 份评议 .xlsx 与第 3 届 .txt 迁移导入本地 local.db。
-3. 核验红队夹具零改动，跑通 pnpm verify 全绿，经 ff-review 自审后提交并更新 docs/handoff/state-core.md。
+当前位于 powlshaw-core（feat/core），请启用 ff-develop，严格按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的【P4】微任务详单执行：
+1. 拆解 tasks-flash-p4.md 逐模块实现并即时跑绿：05 赛事状态机（UTC 毫秒守卫、GET /api/internal/cron/events-tick、盲审 5 类侧信道封堵与参赛 admin/curator 利益冲突锁、揭面事务 + after() FTS5 回写）；06 评议 CRUD/三态通过票/独立表 review_seconds/单层 postscripts/跨篇引述重定位与双轨 xlsx-bridge.ts；和纸提问箱（严守 I-06 无废弃列 + 实时 NOT EXISTS）；并将历届 84 份评议 .xlsx 与第 3 届 .txt 迁移导入本地 local.db 跑通两轮幂等。
+2. 构建 >= 90 条堆量测试网，跑通 pnpm verify 全绿并完成十二铁律二轮自检，提交并更新 docs/handoff/relay-flash-to-sol.md。
 ```
 
-#### 第 2 步：P4 中场合流（PowerShell）
+#### 第 2 步（P4-Sol）：DSH（`powlshaw-core`）新建会话切 `GPT-6.2 Sol`
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/handoff/relay-flash-to-sol.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/06-reviews-askbox.md`
+- **Prompt**：
+```text
+请启用 ff-review 与 ff-update，按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P4】破防红队靶点收束第一棒产出：
+1. 读 @docs/handoff/relay-flash-to-sol.md，跳过 84 份历史表格解析与常规 CRUD，精读盲审/利益冲突锁、events-tick、xlsx-bridge.ts、评议自投校验与 askbox_mutes 过滤。
+2. 先在 tests/sol-redteam/p4.redteam.test.ts 编写 14–18 条破防红队断言（盲审零 user_id/ULID/时间戳、参赛 admin 强访 submitted_sealed 返 403、ExcelJS 含 --- 与 = + - @ \t 公式注入三轮往返零累加无损、自投隔离马甲拦截不掉马、合写单方 Shadowban 精确可见性与第 4 条 429）并独立 commit 锁死。
+3. 点穴修补高危漏洞（大面积机械问题写 sol-rework-ticket.md 退回 Flash），确认 pnpm verify 全绿与 ff-review 终审后封板并更新 docs/handoff/state-core.md。
+```
+
+#### 第 3 步（P4 中场合流 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/core -m "feat(core): complete P4 event state machine, blind review lock, ExcelJS bridge, askbox and legacy reviews"
 Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 ```
 
-#### 第 3 步：在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）新建会话发给 Carbon
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/06-reviews-askbox.md`
-- **复制粘贴 Prompt**：
+#### 第 4 步（P4-Carbon）：Antigravity（`powlshaw-ui`）新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/06-reviews-askbox.md`
+- **Prompt**：
 ```text
 /goal 请先读取 @docs/handoff/state-core.md，激活 modern-web-guidance 与 frontend-design 技能，按 @docs/handoff/CARBON-EXECUTION-SPEC.md 的【P4】章节执行：
 1. Tier-B 派发 flash 子代理拼装 /desk/curator 基础赛事编务台、入围人工确认汇总台、编务 .xlsx 导入预览弹窗与提问箱作者管理抽屉。
@@ -358,35 +262,42 @@ Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 3. 基于本地已导入的历届真实评议大表，驱动内置 browser 子代理验证三视角流畅切换、登录态 SSR CLS <= 0.01 与黑幕划词无破坏，跑通 pnpm verify 后提交并更新 docs/handoff/state-ui.md。
 ```
 
-#### 第 4 步：P4 阶段封板（PowerShell）
+#### 第 5 步（P4 阶段封板 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/ui -m "feat(ui): complete P4 PowlShaw hall, 3-perspective review matrix, CSS Highlight citations and askbox"; git tag v5.10.1-p4
 Set-Location "e:\Tzimtzum\powlshaw-core"; git rebase main
 ```
 
----
-
 ### 阶段 P5：双轨共读研读台、防剧透双分支锁、私密抽屉与站内信箱
 
-#### 第 1 步：在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话发给 6.2 Sol
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/07-reading.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`
-- **复制粘贴 Prompt**：
+#### 第 1 步（P5-Flash）：DSH（`powlshaw-core`）切 `ds4.1flash` 新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/DS41FLASH-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/07-reading.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`
+- **Prompt**：
 ```text
-请启用 ff-develop（L 档）、ff-perf、ff-review 与 ff-update 技能，严格按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P5】章节执行：
-1. Step 1 先派发独立红队子代理编写 P5 失败单测（DRM EPUB 阻断与 img 固有宽高写入断言、结营态 concluded_members_readonly 下已报名慢读成员第 4 章正文/插图/气泡/检索四入口全阻断断言、离线乱序进度不倒退断言、长评 1001 字引文阻断与 20 并发气泡回应零覆盖断言）并独立 commit 锁死。
-2. Step 2 实现 fflate 流式拆章管线、单调进度合并、四入口统一双分支防剧透 SQL、taken_down 紧急下架、margin_bubbles 三目标类型与回应/表态关系表、长篇书评、03 私密抽屉、notifications 站内信箱触发器及个人/隔离马甲通知 RSS，并在本地库导入一本公版测试 EPUB 样书供前端联调。
-3. 核验红队夹具零改动，跑通 pnpm verify 全绿，经 ff-review 自审后提交并更新 docs/handoff/state-core.md。
+当前位于 powlshaw-core（feat/core），请启用 ff-develop 与 ff-perf，严格按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的【P5】微任务详单执行：
+1. 拆解 tasks-flash-p5.md 逐模块实现并即时跑绿：epub-splitter.ts（fflate 流式拆章、DRM 拦截、#fragment、<img> 固有宽高、重拆章复用 chapter id、copyright_basis、taken_down 下架）；单调离线进度合并与四入口统一共用 I-08 双分支防剧透 SQL 构造器；margin_bubbles 三目标类型与回应/表态独立关系表、reading_essays 1000 字引文限制；03 私密抽屉、notifications 触发器与个人/隔离马甲通知 RSS；并在本地库导入一本公版测试 EPUB 样书。
+2. 构建 >= 85 条堆量测试网，跑通 pnpm verify 全绿并完成十二铁律二轮自检，提交并更新 docs/handoff/relay-flash-to-sol.md。
 ```
 
-#### 第 2 步：P5 中场合流（PowerShell）
+#### 第 2 步（P5-Sol）：DSH（`powlshaw-core`）新建会话切 `GPT-6.2 Sol`
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/handoff/relay-flash-to-sol.md`、`@docs/superpowers/specs/v5/07-reading.md`
+- **Prompt**：
+```text
+请启用 ff-review 与 ff-update，按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P5】破防红队靶点收束第一棒产出：
+1. 读 @docs/handoff/relay-flash-to-sol.md，跳过常规信箱/抽屉 CRUD，精读 epub-splitter.ts、四入口防剧透 SQL 构造器、进度合并与并发气泡事务。
+2. 先在 tests/sol-redteam/p5.redteam.test.ts 编写 12–15 条破防红队断言（DRM 阻断与 <img> 宽高、concluded_members_readonly 下已报名开锁慢读成员 4 入口穿透阻断、taken_down 0 秒阻断、乱序旧进度不倒退、1001 字引文阻断、20 并发气泡零覆盖）并独立 commit 锁死。
+3. 点穴修补高危漏洞（大面积机械问题写 sol-rework-ticket.md 退回 Flash），确认 pnpm verify 全绿与 ff-review 终审后封板并更新 docs/handoff/state-core.md。
+```
+
+#### 第 3 步（P5 中场合流 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/core -m "feat(core): complete P5 streaming EPUB splitter, dual-branch spoiler lock, bubbles and inbox"
 Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 ```
 
-#### 第 3 步：在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）新建会话发给 Carbon
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/07-reading.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`
-- **复制粘贴 Prompt**：
+#### 第 4 步（P5-Carbon）：Antigravity（`powlshaw-ui`）新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/07-reading.md`、`@docs/superpowers/specs/v5/03-identity-authors.md`
+- **Prompt**：
 ```text
 /goal 请先读取 @docs/handoff/state-core.md，激活 modern-web-guidance 与 frontend-design 技能，按 @docs/handoff/CARBON-EXECUTION-SPEC.md 的【P5】章节执行：
 1. Tier-B 派发 flash 子代理拼装 /inbox 站内信箱与顶栏未读小印、/desk/drawer 私密抽屉、/desk/admin/reading 共读上传与进度监控台。
@@ -394,35 +305,42 @@ Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 3. 驱动内置 browser 子代理严苛验证 360px 触控划线、1280px 连点 [A+ 21px] scrollWidth <= clientWidth 零水平溢出、未登录单篇页零气泡开关渲染，跑通 pnpm verify 后提交并更新 docs/handoff/state-ui.md。
 ```
 
-#### 第 4 步：P5 阶段封板（PowerShell）
+#### 第 5 步（P5 阶段封板 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/ui -m "feat(ui): complete P5 3-column reading workbench, CSS Anchor marginalia, inbox and drawer"; git tag v5.10.1-p5
 Set-Location "e:\Tzimtzum\powlshaw-core"; git rebase main
 ```
 
----
-
 ### 阶段 P6a：五维特活引擎、双阵营 Tag BP 对决与三项事件仪式动效
 
-#### 第 1 步：在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话发给 6.2 Sol
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/10-legacy-migration.md`
-- **复制粘贴 Prompt**：
+#### 第 1 步（P6a-Flash）：DSH（`powlshaw-core`）切 `ds4.1flash` 新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/DS41FLASH-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/10-legacy-migration.md`
+- **Prompt**：
 ```text
-请启用 ff-develop（L 档）、ff-review 与 ff-update 技能，严格按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P6a】章节执行：
-1. Step 1 先派发独立红队子代理编写 P6a 失败单测（非法五维组合 400 阻断、伪造算分/字数交稿拦截、Ban 词回池跨轮继承、教练超限突袭拦截、未揭面零阵营/投票人泄露、并发双击结算幂等断言）并独立 commit 锁死。
-2. Step 2 实现五维能力校验矩阵、rule_snapshots（crisis_traits 与 bp_tag_pool 双模式）与交稿服务端独立复算、双阵营 Tag BP 对决后端、动静分离无记名投票与 GET /api/events/[slug]/vote-counts 短缓存、幂等翻牌结算，并将历年特活表格导入本地 local.db。
-3. 跑通 pnpm verify 全绿，经 ff-review 自审后提交并更新 docs/handoff/state-core.md。
+当前位于 powlshaw-core（feat/core），请启用 ff-develop，严格按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的【P6a】微任务详单执行：
+1. 拆解 tasks-flash-p6a.md 逐模块实现并即时跑绿：五维正交能力校验矩阵与色板/题饰继承回退、rule_snapshots 双模式克隆与交稿服务端独立复算、keyword_pool/derangement_blind_draw/cowrite_pairing/cowrite_glossary/two_stage_prompt_vote、bp_tag_pool Ban 词回池跨轮继承与主教练突袭校验、动静分离无记名投票与 GET /api/events/[slug]/vote-counts（含 D22 占位）、幂等翻牌结算，并将历年特活表格导入本地 local.db。
+2. 构建 >= 80 条堆量测试网，跑通 pnpm verify 全绿并完成十二铁律二轮自检，提交并更新 docs/handoff/relay-flash-to-sol.md。
 ```
 
-#### 第 2 步：P6a 中场合流（PowerShell）
+#### 第 2 步（P6a-Sol）：DSH（`powlshaw-core`）新建会话切 `GPT-6.2 Sol`
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/handoff/relay-flash-to-sol.md`、`@docs/superpowers/specs/v5/05-events.md`
+- **Prompt**：
+```text
+请启用 ff-review 与 ff-update，按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P6a】破防红队靶点收束第一棒产出：
+1. 读 @docs/handoff/relay-flash-to-sol.md，跳过历年特活导入与常规 CRUD，精读五维校验、服务端算分复算、BP 跨轮继承、无记名投票与结算事务。
+2. 先在 tests/sol-redteam/p6a.redteam.test.ts 编写 10–14 条破防红队断言（非法五维组合 400、伪造算分/表达式注入拦截、Ban 词跨轮继承、教练超限突袭、未揭面零阵营/投票人泄露、并发双击结算幂等与 /vote-counts D22 占位）并独立 commit 锁死。
+3. 点穴修补高危漏洞（大面积机械问题写 sol-rework-ticket.md 退回 Flash），确认 pnpm verify 全绿与 ff-review 终审后封板并更新 docs/handoff/state-core.md。
+```
+
+#### 第 3 步（P6a 中场合流 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/core -m "feat(core): complete P6a 5D event engine, BP tag pool battle, anonymous voting and legacy special events"
 Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 ```
 
-#### 第 3 步：在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）新建会话发给 Carbon
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/02-design-system.md`
-- **复制粘贴 Prompt**：
+#### 第 4 步（P6a-Carbon）：Antigravity（`powlshaw-ui`）新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/05-events.md`、`@docs/superpowers/specs/v5/02-design-system.md`
+- **Prompt**：
 ```text
 /goal 请先读取 @docs/handoff/state-core.md，激活 modern-web-guidance 与 frontend-design 技能，按 @docs/handoff/CARBON-EXECUTION-SPEC.md 的【P6a】章节执行：
 1. Tier-B 派发 flash 子代理拼装 /desk/curator/[slug] 五维配置台、规则快照/BP 词池录入台与积分复核结算台。
@@ -430,35 +348,42 @@ Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 3. 驱动内置 browser 子代理验证试玩模式网络 0 写请求、archived 活动页零自动动画与 prefers-reduced-motion 瞬时呈现，跑通 pnpm verify 后提交并更新 docs/handoff/state-ui.md。
 ```
 
-#### 第 4 步：P6a 阶段封板（PowerShell）
+#### 第 5 步（P6a 阶段封板 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/ui -m "feat(ui): complete P6a special event microsites, faction BP board, simulator and ritual animations"; git tag v5.10.1-p6a
 Set-Location "e:\Tzimtzum\powlshaw-core"; git rebase main
 ```
 
----
-
 ### 阶段 P6b：公共讨论室 `/salon`、世界观共创馆 `/lore` 与合订本装订工坊
 
-#### 第 1 步：在 DSH（`e:\Tzimtzum\powlshaw-core`）新建会话发给 6.2 Sol
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/08-salon-lore.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
-- **复制粘贴 Prompt**：
+#### 第 1 步（P6b-Flash）：DSH（`powlshaw-core`）切 `ds4.1flash` 新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/DS41FLASH-EXECUTION-SPEC.md`、`@docs/superpowers/specs/v5/08-salon-lore.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
+- **Prompt**：
 ```text
-请启用 ff-develop（L 档）、ff-review 与 ff-update 技能，严格按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P6b】章节执行：
-1. Step 1 先派发独立红队子代理编写 P6b 失败单测（灰测非白名单深层词条与配图真 403 断言、讨论帖超时 30m 禁编与共读摘句禁发公开流断言、词条并发编辑 409 与 30 版快照裁剪回滚断言、双链互指防死循环断言）并独立 commit 锁死。
-2. Step 2 实现 /salon 讨论室后端（含 source_work_id O(1) D22 级联降级）、/lore 三态世界观与乐观锁快照后端、以及合订本竖排诗横排归一化与批量公开取稿接口。
-3. 跑通 pnpm verify 全绿，经 ff-review 自审后提交并更新 docs/handoff/state-core.md。
+当前位于 powlshaw-core（feat/core），请启用 ff-develop，严格按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的【P6b】微任务详单执行：
+1. 拆解 tasks-flash-p6b.md 逐模块实现并即时跑绿：/salon 讨论室后端（四签、单层回复、排序、提案流转、30m 编辑窗口、source_work_id D22 O(1) 级联与共读摘句禁公流）；/lore 三态世界观后端（curators_only/apocrypha、version 409 乐观锁、30 版快照裁剪回滚与单层 [[词名]] 防死循环解析）；以及 anthology-normalizer.ts 公开合订本批量取稿与竖排诗横排归一化。
+2. 构建 >= 80 条堆量测试网，跑通 pnpm verify 全绿并完成十二铁律二轮自检，提交并更新 docs/handoff/relay-flash-to-sol.md。
 ```
 
-#### 第 2 步：P6b 中场合流（PowerShell）
+#### 第 2 步（P6b-Sol）：DSH（`powlshaw-core`）新建会话切 `GPT-6.2 Sol`
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/SOL62-EXECUTION-SPEC.md`、`@docs/handoff/relay-flash-to-sol.md`、`@docs/superpowers/specs/v5/08-salon-lore.md`
+- **Prompt**：
+```text
+请启用 ff-review 与 ff-update，按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P6b】破防红队靶点收束第一棒产出：
+1. 读 @docs/handoff/relay-flash-to-sol.md，跳过常规 CRUD，精读共读摘句禁公流与 D22 级联、/lore 三态门禁与乐观锁、单层 [[词名]] 防循环及合订本可见性过滤。
+2. 先在 tests/sol-redteam/p6b.redteam.test.ts 编写 10–12 条破防红队断言（灰测深层词条与配图真 403、31m 编辑拦截、共读摘句发公开流拦截、词条 409 冲突与第 31 版裁剪回滚、A↔B 循环双链不死锁、合订本拒非公开稿）并独立 commit 锁死。
+3. 点穴修补高危漏洞（大面积机械问题写 sol-rework-ticket.md 退回 Flash），确认 pnpm verify 全绿与 ff-review 终审后封板并更新 docs/handoff/state-core.md。
+```
+
+#### 第 3 步（P6b 中场合流 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/core -m "feat(core): complete P6b salon, lore 3-mode backend and anthology normalizer"
 Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 ```
 
-#### 第 3 步：在 Antigravity（`e:\Tzimtzum\powlshaw-ui`）新建会话发给 Carbon
-- **`@` 挂载文件**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/08-salon-lore.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
-- **复制粘贴 Prompt**：
+#### 第 4 步（P6b-Carbon）：Antigravity（`powlshaw-ui`）新会话
+- **`@` 挂载**：`@AGENTS.md`、`@docs/handoff/CARBON-EXECUTION-SPEC.md`、`@docs/handoff/state-core.md`、`@docs/superpowers/specs/v5/08-salon-lore.md`、`@docs/superpowers/specs/v5/09-home-archive-discovery.md`
+- **Prompt**：
 ```text
 /goal 请先读取 @docs/handoff/state-core.md，激活 modern-web-guidance 与 frontend-design 技能，按 @docs/handoff/CARBON-EXECUTION-SPEC.md 的【P6b】章节执行：
 1. Tier-B 派发 flash 子代理拼装 /salon 发帖摘句表单、/lore 词条编辑器与回滚抽屉、/desk/admin/lore 三态白名单面板。
@@ -466,59 +391,46 @@ Set-Location "e:\Tzimtzum\powlshaw-ui"; git rebase main
 3. 验证导出 EPUB 结构合规与 8 页测试 PDF 骑马钉页序精确，驱动内置 browser 子代理完成四断点验收，跑通 pnpm verify 后提交并更新 docs/handoff/state-ui.md。
 ```
 
-#### 第 4 步：P6b 阶段封板（PowerShell）
+#### 第 5 步（P6b 阶段封板 · PowerShell）
 ```powershell
 Set-Location "e:\Tzimtzum\powlshaw"; git merge --no-ff feat/ui -m "feat(ui): complete P6b salon pull-quotes, lore hover links and EPUB/PDF anthology workshop"; git tag v5.10.1-p6b
 Set-Location "e:\Tzimtzum\powlshaw-core"; git rebase main
 ```
 
----
+### 阶段 P7：云端真环境切换与四项破坏性终审演练
 
-### 阶段 P7：云端真环境切换与四项破坏性终审演练（上线前总决战）
+配置好真实 **Turso Cloud（`hkg1`/`sin1`）**、**Cloudflare R2 三私有桶**与**成都轻量节点**凭证后：
 
-当你准备好上云时，先按 `01-platform.md §3.2` 清单准备好 **Turso Cloud（`hkg1` 或 `sin1`）**、**Cloudflare R2 三个私有桶（`powlshaw-staging` / `powlshaw-media` / `powlshaw-backups`）** 及 **成都轻量服务器只读拉取令牌** 填入 `.env.local` / Vercel 环境变量：
-
-1. **DSH（`powlshaw-core`）发送 P7 终审 Prompt**：
+1. **P7-Flash（DSH 切 `ds4.1flash` 新会话）**：
 ```text
-当前已配置真实 Preview 云端凭据。请按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P7】章节执行：
-1. 跑通真实云端五闭环与全量 816 份历史档案上云导入，并完整演练一次断网续跑 + Turso PITR 回滚 + R2 差量清单清理。
-2. 编写并运行 tests/p7-destructive-drills.test.ts 四项破坏性演练（过期会话/热缓存 0s 下架、25MB/50MB EPUB 强杀 330s 租约与 Fencing Token、盲审全链路渗透、空库空桶 cas/*.age 全密文解密还原 50 表与媒体 SHA-256 100% 对齐），确保全部零缺陷全绿后提交。
+当前已配置真实 Preview 云端凭据。请按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的【P7】章节执行：编写 tests/p7-destructive-drills.test.ts 四项破坏性演练测试脚手架，执行全量 816 份历史档案上云导入与云端五闭环基础冒烟，完成后提交并更新 docs/handoff/relay-flash-to-sol.md。
 ```
-2. **Antigravity（`powlshaw-ui`）`git rebase main` 后发送 P7 视觉与无障碍终审 Prompt**：
+2. **P7-Sol（DSH 新建会话切 `GPT-6.2 Sol`）**：
+```text
+请按 @docs/handoff/SOL62-EXECUTION-SPEC.md 的【P7】章节读取 @docs/handoff/relay-flash-to-sol.md，主导跑通并核验四项破坏性真环境演练（过期会话/热缓存 0s 下架、25MB/50MB EPUB 强杀 330s 租约与 Fencing Token、全链路盲审渗透、空库空桶 cas/*.age 全密文解密还原 50 表与媒体 SHA-256 100% 对齐）以及断网续跑 + Turso PITR 回滚 + R2 差量清理，全部零缺陷全绿后提交封板并更新 state-core.md。
+```
+3. **P7-Carbon（`powlshaw-ui` `git rebase main` 后在 Antigravity 新会话发送）**：
 ```text
 /goal 请按 @docs/handoff/CARBON-EXECUTION-SPEC.md 的【P7】章节驱动内置 browser 子代理与 Playwright 全量扫描全站全部 16 组路由（四断点 × 昼/夜 × [A+ 21px] × prefers-reduced-motion），逐项清零任何残余 CLS、溢出或焦点可达性问题，确保 Lighthouse Accessibility >= 95 且 pnpm verify 全绿后提交封板。
 ```
-3. 最后在主仓合并双分支并打上正式上线里程碑标签 `git tag v5.10.1-rc1`！
+4. 最后在主仓 `e:\Tzimtzum\powlshaw` 合并双分支并打上正式上线标签 `git tag v5.10.1-rc1`。
 
----
+## 四、实用应急 Prompt 与常见问题 1 分钟速查
 
-## 五、附：DSH 命令行无人值守批跑备用写法与 Gemini 网页端可选锦囊
+### 4.1 当 6.2 Sol 触发「机械返工退回」输出 `sol-rework-ticket.md` 时
 
-### 5.1 如果你想在终端用 DSH Headless 跑某个阶段
-若你后续配置了 `dsh` 命令行别名，可在 `e:\Tzimtzum\powlshaw-core` 直接把上述任意阶段的 Prompt 喂给 Headless 模式无人值守跑到全绿：
-```powershell
-Set-Location "e:\Tzimtzum\powlshaw-core"
-dsh --profile headless "（直接粘贴上文对应阶段的 DSH Prompt 全文）"
+在 DSH（`powlshaw-core`）新建会话切回 **`ds4.1flash`**，挂载 `@docs/handoff/DS41FLASH-EXECUTION-SPEC.md` 与 `@docs/handoff/sol-rework-ticket.md`，粘贴发送：
+
+```text
+请按 @docs/handoff/DS41FLASH-EXECUTION-SPEC.md 的 §5 返工协议，逐条执行 @docs/handoff/sol-rework-ticket.md 中的所有修改项：严禁修改 tests/sol-redteam/** 与 tests/fixtures/sol-redteam-*.json，仅修业务代码与 Flash 测试直至 pnpm verify 100% 全绿，提交后在 relay-flash-to-sol.md 顶部注明「返工单已全部清零」与最新 Commit SHA。
 ```
+*(Flash 跑绿后，切回 `GPT-6.2 Sol` 对话发一句：`Flash 已按修改单清零并跑绿 pnpm verify，请复核最新 commit、删除 sol-rework-ticket.md 并更新 state-core.md 封板。`)*
 
-### 5.2 可选省额度锦囊：Gemini 网页端（Gemini 4 Neon）独立双盲审计
-本套双模型方案**完全不依赖网页端也能 100% 跑通**；但如果你在 P2（沙盒）或 P4（盲审）合并前想免费多加一道第三方眼睛，只需在 PowerShell 导出 Diff：
-```powershell
-Set-Location "e:\Tzimtzum\powlshaw"
-git diff main...feat/core > "$env:TEMP\core-diff.patch"
-```
-然后把 `core-diff.patch` + 对应 `0X-*.md` 规格书 + Carbon 截的 4 张图拖进 Gemini 网页端（选 Gemini 4 Neon），发送：
-> 「作为未参与编码的独立安全与视觉审计官，对照所附破晓 V5.10.1 规格文档逐行审查：1. `core-diff.patch` 中是否存在漏调 `getSession()`、ULID 侧信道泄露、漏加 `withPrivateNoStore()`、N+1 查询或未登记 `cacheTag`；2. 截图中是否存在圆角/阴影残留、外刊误用图标、双 `2px` 叠线或窄屏截断。仅输出 P0/P1 级别精确到文件与行号的修复清单。」
+### 4.2 常见问题速查
 
----
-
-## 六、常见异常与 1 分钟应急恢复速查
-
-1. **问：Carbon 在开发前端时发现 `packages/contracts/` 里某个 DTO 少了一个展示字段，怎么办？**
-   - **答（严禁让它在各自分支写 `as any` 凑合！）**：
-     1. 临时在 `e:\Tzimtzum\powlshaw`（`main` 分支）让 Carbon 或手动把那个字段补进 `packages/contracts/` 并 `git commit -m "chore(contracts): add xxx field"`；
-     2. 在 `powlshaw-core` 和 `powlshaw-ui` 各自跑一行 `git rebase main`；两边立刻无缝对齐，零冲突！
-2. **问：DSH（6.2 Sol）跑某个测试连续修了 3 轮还在原地打转怎么办？**
-   - **答**：立即点暂停停止生成，在 DSH 当前输入框发送：`请暂停盲目修改代码，立即加载 ff-debug 技能，先用最小复现命令打印真实输入输出并定位根因，再给出单点修复方案（严禁修改 tests/fixtures/ 断言）。`
-3. **问：`git rebase main` 万一提示文件冲突怎么办？**
-   - **答**：因为两个工作树物理目录 100% 互斥，正常绝不会冲突。万一某一方不小心碰了对方的只读目录导致冲突，先跑 `git rebase --abort`，检查 `git status` 用 `git checkout main -- <越界文件路径>` 丢弃越界修改后再重新 `git rebase main`。
+1. **问：`ds4.1flash` 在某个复杂模块连续修了 3 轮测试还在原地打转，怎么办？**
+   - **答**：不要死磕也不要整阶段切 Sol，直接在当前 `ds4.1flash` 输入框发：`请暂停修改，立即加载 ff-debug 技能，用最小复现命令打印真实输入输出并列出根因，再做单点修复。` 若 2 轮后仍卡在高危逻辑（如 PostCSS AST 或复杂 SQL），让它先提交已绿部分并把卡点写进 `relay-flash-to-sol.md`，由第二棒 6.2 Sol 一刀切收口。
+2. **问：Carbon 开发前端时发现 `packages/contracts/` 少了一个 DTO 字段怎么办？**
+   - **答（严禁 `as any`）**：在主仓 `e:\Tzimtzum\powlshaw`（`main`）补齐字段并 `git commit -m "chore(contracts): add xxx field"`，然后在 `powlshaw-core` 和 `powlshaw-ui` 各自执行 `git rebase main` 即可。
+3. **问：想在 P2（沙盒）或 P4（盲审）合并前免费多加一道双盲审计？**
+   - **答**：在主仓执行 `git diff main...feat/core > "$env:TEMP\core-diff.patch"`，把 patch + 对应 `0X-*.md` + Carbon 截的 4 张图拖进 Gemini 网页端（Gemini 4 Neon），让它独立输出精确到文件行号的 P0/P1 修复清单。

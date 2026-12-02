@@ -54,3 +54,13 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Phase 0 local state and test artifacts
+.local-data/
+.local-storage/
+.worktrees/
+.dsh-ops/
+playwright-report/
+test-results/
+.env*
+!.env.example

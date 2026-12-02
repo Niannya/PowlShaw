@@ -1,37 +1,89 @@
 import type { NextConfig } from "next";
 
-const allowedDevOrigins = (process.env.ALLOWED_DEV_ORIGINS || "")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+function httpsOrigin(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol === "https:" &&
+      !url.username &&
+      !url.password &&
+      !url.hostname.includes("*")
+    ) {
+      return url.origin;
+    }
+  } catch {
+    // Invalid or absent configuration never widens the CSP.
+  }
+  return undefined;
+}
 
-// 单应用架构：`/api/v1/*` 由同仓挂载的 Hono（src/app/api/v1/[[...route]]）直接处理，
-// 不再需要 Next 重写到独立后端，也不再由 Nginx 反代双进程。
-const nextConfig: NextConfig = {
-  ...(allowedDevOrigins.length ? { allowedDevOrigins } : {}),
-  async redirects() {
-    // “列国纪”下线后，旧地图深链回落到普通活动页；?snapshot= 参数会被忽略。
-    return [
-      {
-        source: "/events/:slug/map",
-        destination: "/events/:slug",
-        statusCode: 301,
-      },
-    ];
-  },
+// The staging and media clients use path-style URLs on the same S3 endpoint.
+const r2Origin = httpsOrigin(process.env.R2_ENDPOINT);
+const productionHttps =
+  process.env.VERCEL_ENV === "production" ||
+  (!process.env.VERCEL_ENV &&
+    process.env.NODE_ENV === "production" &&
+    Boolean(httpsOrigin(process.env.NEXT_PUBLIC_SITE_URL)));
+const csp = [
+  "default-src 'self'",
+  // The production build finalizes these headers with hashes of the emitted Flight scripts.
+  process.env.NODE_ENV === "development"
+    ? "script-src 'self' 'unsafe-inline'"
+    : "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  ["img-src 'self' data: blob:", r2Origin].filter(Boolean).join(" "),
+  "font-src 'self'",
+  ["connect-src 'self'", r2Origin].filter(Boolean).join(" "),
+  "worker-src 'self' blob:",
+  "media-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+const config: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: true,
+  // Keep Next build type-checking in a worker thread rather than spawning the tsc CLI.
+  experimental: { useTypeScriptCli: false, workerThreads: true },
+  poweredByHeader: false,
   async headers() {
     return [
       {
         source: "/:path*",
         headers: [
-          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Content-Security-Policy", value: csp },
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+          },
+          ...(productionHttps
+            ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }]
+            : []),
         ],
       },
+      ...["fonts", "etchings", "textures"].map((directory) => ({
+        source: "/" + directory + "/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      })),
     ];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/feed.xml", destination: "/api/feed/works" },
+        { source: "/salon/feed.xml", destination: "/api/feed/salon" },
+        { source: "/authors/:slug/feed.xml", destination: "/api/feed/authors/:slug" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
   },
 };
 
-export default nextConfig;
+export default config;

@@ -17,3 +17,17 @@ pnpm-lock.yaml
 .playwright-cli/
 output/
 tmp/
+
+# Frozen upstream specs must remain byte-identical.
+AGENTS.md
+apps/web/AGENTS.md
+apps/web/CLAUDE.md
+docs/superpowers/**
+docs/handoff/**
+.local-data/
+.local-storage/
+.worktrees/
+.dsh-ops/
+playwright-report/
+test-results/
+coverage/

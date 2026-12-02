@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@powlshaw/contracts": ["./packages/contracts/src/index.ts"],
+      "@powlshaw/asset-pipeline": ["./tools/asset-pipeline/src/index.ts"]
+    }
+  },
+  "include": ["packages/**/*.ts", "tools/**/*.ts", "tests/**/*.ts", "vitest.config.ts"],
+  "exclude": ["**/node_modules/**"]
+}

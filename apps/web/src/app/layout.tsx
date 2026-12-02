@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
-import "./globals.css";
+import type { ReactNode } from "react";
 
-// 全站浏览器标题和搜索摘要直接在根布局中维护。
 export const metadata: Metadata = {
-  title: {
-    default: "破晓",
-    template: "%s｜破晓",
-  },
-  description: "破晓写作组作品档案",
+  title: "破晓 · PowlShaw",
+  robots: { index: false, follow: false },
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="zh-CN">
       <body>{children}</body>

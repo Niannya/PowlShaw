@@ -1,0 +1,15 @@
+{
+  "name": "@powlshaw/legacy-migration",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "fast-xml-parser": "5.12.1",
+    "fflate": "0.8.3",
+    "mammoth": "1.13.0",
+    "node-unrar-js": "2.0.2",
+    "yaml": "2.9.1",
+    "@powlshaw/contracts": "workspace:*"
+  }
+}

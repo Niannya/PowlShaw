@@ -4,6 +4,9 @@ const fixedLife = Object.freeze({
   "site-copy:prologue": "days",
   "site-copy:chrome": "days",
   "site-copy:pages": "days",
+  "site-copy:desk": "days",
+  "site-copy:empty": "days",
+  "site-copy:errors": "days",
   home: "minutes",
   about: "days",
   archive: "minutes",
@@ -22,7 +25,15 @@ const scopedLife = Object.freeze({
   reading: "hours",
   lore: "hours",
 } as const);
-export const SITE_COPY_NAMESPACES = ["prologue", "chrome", "pages"] as const;
+
+export const SITE_COPY_NAMESPACES = [
+  "prologue",
+  "chrome",
+  "pages",
+  "desk",
+  "empty",
+  "errors",
+] as const;
 export type SiteCopyNamespace = (typeof SITE_COPY_NAMESPACES)[number];
 type ScopedKey = keyof typeof scopedLife;
 export type CacheTag = keyof typeof fixedLife | `${ScopedKey}:${string}`;
@@ -76,6 +87,8 @@ export const cacheTag = Object.freeze({
   reading: scope("reading"),
   lore: scope("lore"),
 });
+
+export const CACHE_TAGS = cacheTag;
 
 export function cacheLifeForTag(tag: CacheTag): CacheLife {
   if (owns(fixedLife, tag)) return fixedLife[tag];

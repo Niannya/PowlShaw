@@ -1,16 +1,14 @@
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const cspHeader = "content-security-policy";
-const staticShells = [
-  "server/app/index.html",
-  "server/app/_not-found.html",
-  "server/app/_global-error.html",
-  "server/pages/404.html",
-  "server/pages/500.html",
-];
+const requiredAppShells = ["server/app/index.html", "server/app/_not-found.html"];
+const optionalPageShells = ["server/pages/404.html", "server/pages/500.html"];
+
+export const THEME_INIT_SCRIPT =
+  '(function(){try{var s=localStorage.getItem("ps-theme");var t=s==="light"||s==="dark"?s:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var d=document.documentElement;d.setAttribute("data-theme",t);d.style.colorScheme=t;var m=document.querySelector(\'meta[name="color-scheme"]\');if(m)m.setAttribute("content",t)}catch(e){}})();';
 
 async function readOptional(path) {
   try {
@@ -20,8 +18,28 @@ async function readOptional(path) {
   }
 }
 
+async function listAppHtmlFiles(rootDir, currentDir = rootDir) {
+  let entries;
+  try {
+    entries = await readdir(currentDir, { withFileTypes: true });
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+  const files = [];
+  for (const entry of entries) {
+    const full = join(currentDir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await listAppHtmlFiles(rootDir, full)));
+    } else if (entry.isFile() && entry.name.endsWith(".html")) {
+      files.push("server/app/" + relative(rootDir, full).replaceAll("\\", "/"));
+    }
+  }
+  return files;
+}
+
 function inlineScripts(html) {
-  // The Phase 0a inputs are Next-generated documents, not user-supplied HTML.
+  // The Phase 0 inputs are Next-generated documents, not user-supplied HTML.
   // Skip comments, quoted attributes and non-script raw text.
   const elements =
     /<!--[\s\S]*?-->|<(script|style|textarea|title)(?=[\t\n\f\r />])((?:[^<>"']|"[^"]*"|'[^']*')*)>([\s\S]*?)<\/\1\s*>|<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
@@ -49,7 +67,7 @@ function scriptPolicy(policy, hashes) {
     !/^script-src 'self'(?: 'sha256-[A-Za-z0-9+/]{43}=')*$/.test(scripts[0]) ||
     directives.some((directive) => /^script-src-(?:elem|attr)(?:\s|$)/i.test(directive))
   ) {
-    throw new Error("Unexpected production script policy; cannot apply Phase 0a hashes");
+    throw new Error("Unexpected production script policy; cannot apply Phase 0 hashes");
   }
   return directives
     .map((directive) =>
@@ -58,12 +76,16 @@ function scriptPolicy(policy, hashes) {
     .join("; ");
 }
 
-// Only the data-only Turbopack bootstrap and Flight payloads emitted for this shell
-// are trusted. New executable inline scripts require an explicit policy change.
+// Only the data-only Turbopack bootstrap, Next Flight payloads, and the deterministic
+// RootLayout theme FOUC-prevention script emitted for static shells are trusted.
 const turbopack =
   /^\(globalThis\["TURBOPACK"\] \|\| \(globalThis\["TURBOPACK"\] = \[\]\)\)\.push\(\{"otherChunks":\[(?:"static\/chunks\/[a-zA-Z0-9_.~-]+\.js"(?:,"static\/chunks\/[a-zA-Z0-9_.~-]+\.js")*)?\],"runtimeModuleIds":\[(?:(?:0|[1-9]\d*)(?:,(?:0|[1-9]\d*))*)?\]\}\);$/;
 const flight =
   /^(?:\(self\.__next_f=self\.__next_f\|\|\[\]\)\.push\(\[0\]\);?|self\.__next_f\.push\(\[(?:[13],"(?:[^"\\]|\\.)*"|2,null)\]\);?)+$/;
+
+function isAuthorizedInlineScript(script) {
+  return script === THEME_INIT_SCRIPT || flight.test(script) || turbopack.test(script);
+}
 
 function matchesShellRoutes(route, pattern) {
   if (typeof pattern !== "string" || route.has?.length || route.missing?.length) return false;
@@ -74,10 +96,16 @@ function matchesShellRoutes(route, pattern) {
 export async function applyPhase0Csp(dist, vercelAdapter = false) {
   const nextPath = join(dist, "routes-manifest.json");
   const outputPath = join(dist, "output", "config.json");
+  const discoveredAppHtmls = await listAppHtmlFiles(join(dist, "server", "app"));
+  const extraAppShells = discoveredAppHtmls
+    .filter((file) => !requiredAppShells.includes(file))
+    .sort();
+  const shellFiles = [...requiredAppShells, ...extraAppShells, ...optionalPageShells];
+
   const [nextJson, outputJson, ...htmlFiles] = await Promise.all([
     readFile(nextPath, "utf8"),
     readOptional(outputPath),
-    ...staticShells.map((file) => readOptional(join(dist, file))),
+    ...shellFiles.map((file) => readOptional(join(dist, file))),
   ]);
   if (vercelAdapter && outputJson === undefined) {
     throw new Error("Missing Vercel build output .next/output/config.json");
@@ -85,13 +113,13 @@ export async function applyPhase0Csp(dist, vercelAdapter = false) {
   const hashes = new Set();
   for (const [index, html] of htmlFiles.entries()) {
     const blocks = inlineScripts(html ?? "");
-    if (index < 2 && !blocks.some((block) => flight.test(block.trim()))) {
-      throw new Error("Missing prerendered Next Flight scripts in " + staticShells[index]);
+    if (index < requiredAppShells.length && !blocks.some((block) => flight.test(block.trim()))) {
+      throw new Error("Missing prerendered Next Flight scripts in " + shellFiles[index]);
     }
     for (const block of blocks) {
       const script = block.trim();
-      if (!flight.test(script) && !turbopack.test(script)) {
-        throw new Error("Unexpected inline script in " + staticShells[index]);
+      if (!isAuthorizedInlineScript(script)) {
+        throw new Error("Unexpected inline script in " + shellFiles[index]);
       }
       hashes.add("'sha256-" + createHash("sha256").update(block).digest("base64") + "'");
     }

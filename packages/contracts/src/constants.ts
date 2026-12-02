@@ -74,3 +74,12 @@ export const EXPERIMENTAL_BLOCK_TYPES = [
   "typo-art",
 ] as const;
 export type ExperimentalBlockType = (typeof EXPERIMENTAL_BLOCK_TYPES)[number];
+
+export const THEME_STORAGE_KEY = "ps-theme" as const;
+
+/**
+ * Deterministic synchronous `<head>` theme initializer (`02 §R1.1`).
+ * Authorized by exact SHA-256 hash in `apps/web/scripts/phase0-csp.mjs`.
+ */
+export const THEME_INIT_SCRIPT =
+  '(function(){try{var s=localStorage.getItem("ps-theme");var t=s==="light"||s==="dark"?s:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var d=document.documentElement;d.setAttribute("data-theme",t);d.style.colorScheme=t;var m=document.querySelector(\'meta[name="color-scheme"]\');if(m)m.setAttribute("content",t)}catch(e){}})();';

@@ -1,0 +1,169 @@
+/*
+ * PowlShaw V5.10.1 Phase 0b Base Tokens (`02-design-system.md` §R0–R2)
+ * Warm Day (昼 · 清润和纸) & Lamp-lit Ink Night (夜 · 灯下墨纸)
+ * Uses `@theme inline` + `--spacing-*` per Tailwind CSS v4 mandate.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Scale & Geometry (`02 §R0`) */
+  --u: 1em;
+  --lh: 1.92em;
+  --lh-mobile: 1.78em;
+  --col-nav: 13.5rem;
+  --col-aside: 15.5rem;
+  --measure-book: clamp(32em, 40em, 720px);
+  --font-marginalia-size: max(12.5px, 0.8em);
+  --page-padding-top: calc(3 * var(--lh));
+  --page-padding-bottom: calc(4 * var(--lh));
+  --page-padding-inline: 4rem;
+  --washi-grain-opacity: 0.06;
+
+  /* Shell Heights (`02 §R0 / §R6`) */
+  --header-eyebrow-h: 28px;
+  --header-main-h: 64px;
+  --reader-eyebrow-h: 34px;
+  --reader-mobile-bar-h: 48px;
+  --shell-total-h: calc(var(--header-eyebrow-h) + var(--header-main-h));
+
+  /* Typography Stacks (`00 §3.2`, `02 §R3`, zero non-self-hosted Inter) */
+  --font-display-serif:
+    "PS-CJK-Punct-Display", "Newsreader", "GenRyuMin", "Source Han Serif SC", serif;
+  --font-body-serif: "PS-CJK-Punct-Body", "Newsreader", "Source Han Serif SC", serif;
+  --font-marginalia: "PS-CJK-Punct-Kai", "Newsreader Italic", "LXGW WenKai Screen", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-ui:
+    system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC",
+    "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+
+  /* Day · Warm Washi (`02 §R1.1`) */
+  --bg-editorial: #faf8f4;
+  --bg-washi-frame: #e9e4d8;
+  --bg-book-page: #fdfcf9;
+  --bg-subtle: #eee9dd;
+  --ink-primary: #1a1916;
+  --ink-secondary: #3d3a34;
+  --ink-muted: #5c5850;
+  --border-hair: #dcd7cc;
+  --border-control: #857f73;
+  --accent-vermilion: #b8332a;
+  --accent-vermilion-ink: #8c1d16;
+  --accent-indigo: #264663;
+  --accent-indigo-ink: #1d364d;
+
+  /* Track Dual-Coding Colors (`02 §R1.2`) */
+  --track-fantasy: #b8332a;
+  --track-scifi: #264663;
+  --track-out-of-comp: #69645c;
+  --track-special: #7a5c38;
+
+  /* Derived Interactive States (`02 §R1.4`) */
+  --sel-bg: color-mix(in oklab, var(--accent-indigo) 18%, transparent);
+  --hl-bg: color-mix(in oklab, #8c6200 22%, transparent);
+
+  /* Work-Scoped Token Defaults (`02 §R2`) */
+  --ws-paper: var(--bg-book-page);
+  --ws-ink: var(--ink-primary);
+  --ws-ink-soft: var(--ink-secondary);
+  --ws-muted: var(--ink-muted);
+  --ws-hair: var(--border-hair);
+  --ws-accent: var(--accent-vermilion-ink);
+  --ws-accent-alt: var(--accent-indigo-ink);
+}
+
+/* Native no-JS dark fallback when `data-theme="light"` is not explicitly pinned (`02 §R1.1`) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --washi-grain-opacity: 0.04;
+    --bg-editorial: #14130f;
+    --bg-washi-frame: #080705;
+    --bg-book-page: #1f1d18;
+    --bg-subtle: #29261f;
+    --ink-primary: #ece6d9;
+    --ink-secondary: #c6beaf;
+    --ink-muted: #9c9486;
+    --border-hair: #36322a;
+    --border-control: #7e776b;
+    --accent-vermilion: #e07b70;
+    --accent-vermilion-ink: #f0a297;
+    --accent-indigo: #86a3ba;
+    --accent-indigo-ink: #afc6d8;
+    --track-fantasy: #e07b70;
+    --track-scifi: #86a3ba;
+    --track-out-of-comp: #999184;
+    --track-special: #b8946a;
+    --hl-bg: color-mix(in oklab, #ddb052 22%, transparent);
+  }
+}
+
+/* Explicit dark theme override (`<html data-theme="dark">`) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --washi-grain-opacity: 0.04;
+  --bg-editorial: #14130f;
+  --bg-washi-frame: #080705;
+  --bg-book-page: #1f1d18;
+  --bg-subtle: #29261f;
+  --ink-primary: #ece6d9;
+  --ink-secondary: #c6beaf;
+  --ink-muted: #9c9486;
+  --border-hair: #36322a;
+  --border-control: #7e776b;
+  --accent-vermilion: #e07b70;
+  --accent-vermilion-ink: #f0a297;
+  --accent-indigo: #86a3ba;
+  --accent-indigo-ink: #afc6d8;
+  --track-fantasy: #e07b70;
+  --track-scifi: #86a3ba;
+  --track-out-of-comp: #999184;
+  --track-special: #b8946a;
+  --hl-bg: color-mix(in oklab, #ddb052 22%, transparent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-shell="prologue"] {
+  --shell-total-h: 0px;
+}
+
+[data-shell="book"] {
+  --shell-total-h: calc(var(--reader-eyebrow-h) + var(--header-main-h));
+}
+
+@media (pointer: coarse) {
+  :root {
+    --reader-eyebrow-h: 44px;
+  }
+}
+
+@media (max-width: 639px) {
+  [data-shell="book"] {
+    --shell-total-h: var(--reader-mobile-bar-h);
+  }
+}
+
+@theme inline {
+  --color-editorial: var(--bg-editorial);
+  --color-washi-frame: var(--bg-washi-frame);
+  --color-book-page: var(--bg-book-page);
+  --color-subtle: var(--bg-subtle);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-border-hair: var(--border-hair);
+  --color-border-control: var(--border-control);
+  --color-vermilion: var(--accent-vermilion);
+  --color-vermilion-ink: var(--accent-vermilion-ink);
+  --color-indigo: var(--accent-indigo);
+  --color-indigo-ink: var(--accent-indigo-ink);
+
+  --spacing-q: calc(0.25 * var(--lh));
+  --spacing-h: calc(0.5 * var(--lh));
+  --spacing-1: var(--lh);
+  --spacing-2: calc(2 * var(--lh));
+  --spacing-3: calc(3 * var(--lh));
+  --spacing-4: calc(4 * var(--lh));
+}

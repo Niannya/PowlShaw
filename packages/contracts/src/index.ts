@@ -1,5 +1,6 @@
 export * from "./constants.ts";
 export * from "./cache-tags.ts";
+export * from "./site-copy-schema.ts";
 export * from "./site-settings.ts";
 export * from "./entities/table-names.ts";
 export type { TableRow, TableRows } from "./entities/table-rows.ts";
@@ -19,6 +20,8 @@ export * from "./dto/reviews.ts";
 export * from "./dto/reading.ts";
 export * from "./dto/salon-lore.ts";
 export * from "./dto/discovery.ts";
+export * from "./dto/views.ts";
+export * from "./dto/actions.ts";
 export { countNetWords, type NetWordNode } from "./algorithms/word-count.ts";
 export * from "./algorithms/rebinding.ts";
 export * from "./algorithms/scoring-expr.ts";

@@ -1,524 +1,210 @@
-# 02 视觉设计系统、字体工程与共享组件（V6.0.0）
+# 02 视觉设计系统、字体工程与共享组件（V6.0）
 
-> 状态：draft (2026-12-04) ｜ 取代：`v5/02-design-system.md`
-> 阶段：P1 ｜ 依赖：01、00 §1.4 ｜ 关联决策：D08、D11、D13、D19、D20、D26、D29、D31–D45、D56–D67（处置见 `00` 附录 C）
-> **本版核心变更**：废除 §1.1「严禁元素」黑名单，改为三层治理；暖米/暖墨夜令牌整体替换为晓雾青白/墨砚；字体栈按本机实测修正；新增 `zone-tokens.ts` 与 arictia 控件原语。
+> 状态：终审定稿待实施 ｜ 取代：`../v5/02-design-system.md`（V5.10.1）
+> 阶段：P1 ｜ 依赖：`00` §1.4、`01` ｜ 关联决策：D08、D11、D19、D20、D26、D29、D33–D38、D41、D56、D61、D66–D74
+
+---
 
 ## 1. 目标与范围
 
-本规格定义破晓全站统一的视觉北极星、尺度与网格体系、「同一张纸」暖昼/暖墨夜双主题令牌、特活传统色库与赛道形色双编码、全开源自托管字体与中式标点归位体系、作品级色彩契约、排印共享组件、25 项美术资产（含飞鸟品牌印与矢量化博物铜版题饰）、排印式控件语言、高密度制图师图法以及沉浸阅读与克制仪式动效规则。
+本规格定义破晓 V6.0 全站统一的视觉设计系统：三层白名单策展落地机制、「一纸贯通四案可切换素纸 × 夜间温润墨砚」基底色板、分区 `zone-tokens.ts` 4% 印色注册表、`arictia.github.io` 动效按钮与控件分级语言、全开源自托管字体与中文字号清晰度硬规、作品级 `--ws-*` 色彩契约、`58px` 单层轻透顶栏与内书沉浸眉栏，以及全站共享排印组件与零 AI 生成图铜版题饰管线。
 
-### 1.1 美学北极星与三层治理落地（D31 降为默认）
+### 1.1 三层白名单治理落地（彻底废除 V5 §1.1「严禁元素」黑名单）
 
-视觉北极星仍为**当代东亚独立文学季刊**，但 V6 不再用「严禁元素」清单约束它。V6 的约束来自 `00` §1.4 的三层治理：
+破晓的视觉北极星仍是**轻盈、克制、富有纸墨呼吸感的当代东亚独立文学季刊**，但 V6 不再用一刀切「严禁元素」阻止分区探索，而是以三层契约管理视觉自由度：
 
-| 层 | 本模块职责 |
-| --- | --- |
-| **Layer 0** | 实现 6 条底线的可测判据：对比度双验算、触控热区、动效降级、CLS、盲审与缓存边界不在此层但令牌不得破坏 |
-| **Layer 1** | 提供全套**默认令牌**（晓雾青白/墨砚、三级线制、`0px` 直角、单一朱砂） |
-| **Layer 2** | 提供 `zone-tokens.ts` 注册表契约，使分区可合法覆盖 Layer 1 |
+| 层级 | 本模块职责 | 约束强度 |
+| --- | --- | --- |
+| **Layer 0 · 刚性底线** | ① 正文 WCAG 2.1 `>= 4.5:1`、大字与交互非文本控件边界/状态图形 `>= 3.0:1`（夜间 `#9E3E37` 仅限静态纯装饰细框与未激活背景丝线，严禁用于输入框/控件边框或选中/激活状态图形，状态图形统一用 `#CC6258`）；② `<= 13px` 的含中文辅助控制标签（开关、状态、密集表头、微徽签、索引签）强制 `>= 12px` + `--font-ui` `500`（仪式按钮 `ArictiaButton` 允许衬线 `>= 14px` `500`）；③ 全站 `color-mix()` 强制 `in oklab`；④ 移动端/`pointer: coarse` 交互触控热区 `>= 44×44px`（桌面弹层内紧凑项 `>= 24×24px`）；⑤ `prefers-reduced-motion: reduce` 动效清零；⑥ 跨路由与滚动收起 `CLS <= 0.01`；⑦ 严禁 SaaS 大红实心 CTA、彩色圆头像、系统彩色 Emoji 图标与杂乱多色贴纸。 | **强制（CI 自动化拦截）** |
+| **Layer 1 · 默认素纸骨相** | 四案可切换素纸底色（默认「宣白月晕 `#F9F8F5`」，首次昼夜默认跟随 `prefers-color-scheme`）+ 纯白书页 `#FFFFFF` 浮阶 + 主站 4% 朱砂/夜间草案三阶窑红 + `Noto Serif SC` / `源流明体` / `霞鹜文楷` + `arictia` 线框动效主按钮 + `58px` 单层轻透顶栏。 | **全站默认（无需重复声明）** |
+| **Layer 2 · 分区白名单** | 通过 `apps/web/src/config/zone-tokens.ts` 显式登记的 **5 个命名印色分区**（及 `core` 内 3 项显式组件许可），在保持**全站同底零色温跳变**与 Layer 0 前提下，合法启用专属 4% 印色、微圆滴气泡、隐藏音轨、循环转轮、悬链红丝或二维自由画布。 | **白名单受控解锁** |
 
-**V5 三层边界表的处置**：
+**不在本模块范围**：各业务页面线框与交互逻辑归 `03`–`09`；单篇自由 CSS PostCSS 沙盒编译器归 `04`。
 
-| V5 行 | V6 处置 |
-| --- | --- |
-| 外刊层「严禁民国花边/泛黄滤镜/纸纹/圆角阴影卡片」 | 「泛黄做旧」属 L0 之外的历史包袱，**实质废止**（全站零黄）；圆角与纸纹改为默认值，允许 zone 覆盖 |
-| 内书层「严禁侵入正文的题饰」 | 降为默认；`zone` 登记后可侵入 |
-| 装饰图形「严禁侵入作品正文、评议交叉矩阵、BP 展板」 | 降为默认；`zone` 登记后可侵入 |
+---
 
-**仍然强制**（源自 Layer 0，非审美）：正文对比度、热区、动效降级、CLS、非文本控件边界 `3:1`。
+## 2. 尺度体系、四断点响应式与全局壳层
 
-**不在本模块范围**：各页面具体线框排布归 `03`–`09`；单篇自由 CSS 编译器与安全白名单规则归 `04`。
+### 2.1 四断点与全局壳层高度（废除 V5 `28px+64px=92px` 双层厚报头，D70）
 
-## 2. 使用场景
+| 视口档位 | 宽度范围（`@theme` 显式断点） | 外刊壳层 `app/(editorial)` | 内书沉浸壳层 `app/(book)`（仅 `/works/*` 与共读章节） | 正文字号 / 行距基线 |
+| --- | --- | --- | --- | --- |
+| 移动端（`< sm`） | `< 640px` | **`58px` 单层吸顶顶栏**（左 `破晓`，右 `检索 · 昼夜/素纸 · 目录 ☰` 进纯白纸面抽屉，触控 `>= 44×44px`；`/desk/editor*` 子布局隐藏全局顶栏） | 首屏合并为 **`48px` 单栏沉浸报头**（`[← 返回] · 篇/章名 · [标准纸本] · [⋯ 抽屉]` + 底沿 `1px` 进度线；`< 400px` 自动简写 `[←]`/`[纸本]`） | `16px / 1.78` |
+| 平板端（`sm`–`< lg`） | `640px–1023px` | **`58px` 单层吸顶顶栏**（主频道进纯白纸面抽屉） | 按输入精度分流：触控 `pointer: coarse` 为 **`44px` 阅读眉栏 + `58px` 主栏**；键鼠 `pointer: fine` 为 **`34px` 阅读眉栏 + `58px` 主栏** | `16.5px / 1.92` |
+| 桌面端（`lg`–`< xl`） | `1024px–1279px` | **`58px` 单层吸顶顶栏**完整展开：左 `破晓 EST. 2017` + 六大主频道（`正赛 / 活动 / 共读 / 实验室 / 评议 / 讨论室`）+ 独立 `空房间`；右 `检索 · 消息 · arictia 昼夜/素纸钮（Popover 含昼夜与 4 素纸，每项 >= 24×24px）· 个人ID▾（超 8 字省略）` | `34px`（触控 `44px`）护眼阅读眉栏 + `58px` 主栏；滚过一屏后采用 `sticky + transform` 上收（桌面常驻 `34px` 眉栏，触控/移动端整组上收仅留 `1px` 进度线与底边 `[标准纸本]` 逃生角标） | `17px / 1.92` |
+| 宽桌面（`>= xl`） | `>= 1280px` | 同 `lg`（容器最大宽 `1200px`） | 默认纯单栏黄金书页（`--measure-book: min(100%, clamp(32em, 40em, 720px))`，标准 `17px` 下 `680px`）；共读目录与便笺采用覆盖式滑出抽屉（不再用常驻三栏挤压版心）；单篇作品自由 CSS 容错同保 `[A+] 21px` 零水平溢出 | `17px / 1.92` |
 
-1. 作为读者，我要在外刊目录与内书阅读页之间切换时，感受到「同一张和纸」在昼光与夜灯下的温润延续，跨路由与滚动收起报头均不出现布局跳动（`CLS <= 0.01`）。
-2. 作为创作者，我要使用站点统一的 `--ws-*` 作品级变量编写自定义装帧，并在中英混排时获得端正的全角中文弯引号与破折号。
-3. 作为维护者，我要使网站完全构建在 SIL OFL 开源字体与矢量化公版铜版画之上，通过自动化脚本验证字形覆盖、标点归位与全令牌对比度。
-4. 作为色弱、键盘与屏幕阅读器用户，我要依靠「形状 + 颜色」双编码辨识赛道与阵营，并在任意现代浏览器下凭借清晰的松烟焦点环稳定操作弹层、索引签与预览卡。
+> **全局锚点防遮挡与滚动上收合成层（D74）**：全站声明 `html { scrollbar-gutter: stable; }`；内书顶栏/眉栏滚动上收必须使用 `position: sticky` + `transform: translateY(...)` 合成层位移（严禁动态改高度引发布局重排），同步维护当前可见顶栏高度变量 `--shell-visible-h`（门廊 `0px`、外刊常驻 `58px`、内书未收起为 `--shell-total-h`、桌面内书收起后为 `34px`、移动/触控内书收起后为 `0px`），全站锚点统一声明 `scroll-margin-top: calc(var(--shell-visible-h) + 12px)`，彻底消除锚点被遮挡或收起后顶部过度留白。
 
-## 3. 界面
+### 2.2 Tailwind CSS v4 `@theme inline`、自定义断点与基础尺度令牌
 
-### 3.1 外刊 / 内书双态画布、非对称骨架与预烘纸纹（D31、D42、D61、D62、D64）
-
-- **门廊层**（`/`，独立路由组 `app/(prologue)`，D66）：与外刊层共享 `--bg-editorial` 清润和纸纯净色面（方案 A，零纸纹，确保向 `/home` 与 `/wander` 执行「飞鸟归位」过渡时背景零色差），隐藏全局报头与页脚奥付，全屏 `100dvh` 居中留白。
-- **外刊层**（`/home`, `/powlshaw`, `/events`, `/events/[slug]/reviews`, `/reading`, `/salon`, `/archive`, `/wander`, `/about`, `/login`, `/register`, `/reset-password`）：铺满 `--bg-editorial` 纯净色面，**不叠加任何纸纹**，零圆角阴影卡片；在 `lg/xl (≥ 1024px)` 下长卷页面采用**「左 3 栏眉题轨 + 右 9 栏内容轨（净宽约 `880px`）」非对称季刊骨架**，并依靠 **`2px` 主墨栏头线 / `1px` 分组细线 / `WorkIndexRow` 半透明细线或 SVG 细点线（`≤ 8` 行短表无线）三级线制**建立节奏（D62）。
-- **内书层**（`/works/[slug]`, `/reading/[slug]/[chapter]`, `/authors/[slug]`, `/lore`, `/desk`, `/inbox`）：
-  - **外框衬底（`--bg-washi-frame`）**：仅在此处平铺构建期预烘生成的带内容指纹 `256×256` 无缝 AVIF 纸纤维灰度瓦片（`/textures/washi-grain.<hash>.avif`，体积 `≤ 6 KB`，**彻底删除实时 SVG `feTurbulence` 滤镜**）；叠加不透明度由令牌 **`--washi-grain-opacity`** 驱动（暂定中档：昼间 `mix-blend-mode: multiply; opacity: 0.06`，夜间 `mix-blend-mode: screen; opacity: 0.04`，由 P1 D29 样张并排展示昼 `0.04/0.06/0.08`、夜 `0.03/0.04/0.05` 三档经实机目视签收定稿，D61），`pointer-events: none`；顶部 `.ps-system-ui` 护眼阅读眉栏保持纯实色不叠纸纹。
-  - **浮动书页（`--bg-book-page`）**：居中承载 `0px` 直角纯净书页，**书页本身不加纹理**，保障长文阅读清晰度；桌面端（`≥ 1024px`）浮页外沿增加 **`1px solid var(--border-hair)`** 墨框强化浮页与衬底之间的边界辨识。书页内部遵循东亚文库本开本留白（桌面/平板天头 `3 --lh`〔约 `98px`〕、地脚 `4 --lh`；单栏态与 `≥ 1440px` 宽屏书口左右内边距 `--page-padding-inline: 4rem`〔`64px`，单栏纸宽约 `808px`〕，`1280px–1439px` 三栏全开时自适应收至 `1.5rem`〔`24px`〕保零溢出，移动端天头 `1.5 --lh`、地脚 `2.5 --lh`、左右 `1.25rem`，D64）。
-- **纯打印层**（`/archive/print`）：彻底剥离全局顶眉栏、主报头、外框衬底纸纹与导航壳层，仅输出供 `Paged.js` 与浏览器原生打印使用的纯净印刷排印画布（`@page { size: A5; }`）。
-
-### 3.2 四断点响应式与全局壳层尺度（D35、D45、D62–D64）
-
-| 断点 | 宽度范围 | 全局壳层高度与报头收折（物理锁死） | 外刊网格 | 内书工作台布局 | 正文字号 / 行距基线 `--lh` | 旁注字号 / 行高 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 移动端（`sm`） | `< 640px` | 外刊 `28px` 刊期眉栏 + `64px` 主栏（`92px`，主栏收折为 `BrandMark · [⌘K] · [目录]` 抽屉）；内书首屏合并 **`48px` 单栏沉浸报头** | 4 栏（栏距 `1em`，上下单栏叠排） | 单栏书页（左右内边距 `1.25rem`），目录与旁注均收折为抽屉 | `16px / 1.78`（`28.48px`，窄屏行距校准） | `max(12.5px, 0.8em) / 1.75`（底端抽屉） |
-| 平板端（`md`） | `640px–1023px` | 外刊 `28px + 64px`（主栏频道收折入右侧 `[目录]` 抽屉）；内书按输入精度分流（触控 `pointer: coarse` **`44px` + `64px`**，键鼠 `pointer: fine` **`34px` + `64px`**） | 8/12 栏过渡（上下叠排） | 左侧目录收折为侧滑抽屉，中央书页优先保底 `clamp(32em, 40em, 720px)` 版心，旁注收折为抽屉 | `16.5px / 1.92`（`31.68px`） | `max(12.5px, 0.8em) / 1.75` |
-| 窄桌面（`lg`） | `1024px–1279px` | 外刊 `28px + 64px`（`28px` 右置 `[漫游]·[昼/夜]`，`64px` 展开 5–6 频道 + 右高频三项）；内书 `34px`（触控屏 `44px`）+ `64px` | 12 栏（最大宽 `1200px`，长卷启用 **3+9 非对称骨架**） | 左侧目录（`13.5rem`）自动收折为侧滑抽屉，保护中央书页版心与右走廊（`15.5rem`）不发生水平溢出或挤压 | `17px / 1.92`（`32.64px`，默认版心 `40em = 680px`） | `max(12.5px, 0.8em) / 1.75`（右走廊 `15.5rem`） |
-| 宽桌面（`xl`） | `≥ 1280px` | 外刊 `28px + 64px`；内书 `34px`（触控屏 `44px`）+ `64px` | 12 栏（最大宽 `1200px`，长卷启用 **3+9 非对称骨架**） | 完整三栏展开（左目录 `13.5rem [216px]` + 中书页盒 + 右走廊 `15.5rem [248px]`，`[A+]` 放至 `21px` 零水平溢出） | `17px / 1.92`（`32.64px`，默认版心 `40em = 680px`） | `max(12.5px, 0.8em) / 1.75`（右走廊 `15.5rem`） |
-
-> 注：左右侧栏统一采用根级固定 `rem`（`216px` + `248px`）与正文 `--book-font-size` 解耦。单栏态与 `≥ 1440px` 宽屏下浮动书页书口左右留白为 `4rem (64px)`（默认纸面总宽 `808px`）；在 `1280px–1439px` 且三栏同时展开时，`--page-padding-inline` 自动收至 `1.5rem (24px)` 并将书页外盒最大宽钳制为 `720px`（`216 + 16 + 720 + 16 + 248 = 1216px` 净宽），确保 `xl (≥ 1280px)` 笔记本逻辑视口在任意 `[A-/A+]` 字号档位（`14px–21px`）下均零水平溢出；`md/lg`（`640px–1279px`）统一将左侧目录收折为侧滑抽屉。
-
-## 4. 交互与业务规则
-
-### R0 统一尺度、非对称网格与内书开本体系（D35、D58、D60、D62、D64）
-
-全站废除零散写死的业务像素值，建立以正文字宽与行距为母体的排印尺度系统：
-
-| 维度 | 令牌 / 规范定义 |
-| --- | --- |
-| 基础栅格单位 | `--u: 1em`（桌面端 `17px`），桌面/平板行距基线 `--lh: 1.92em`（桌面端约 `32.64px`），移动端（`< 640px`）正文行距收紧为 `--lh-mobile: 1.78em`（`28.48px`，防止 21 字窄行宽下段落松散断裂，D57） |
-| 垂直与水平间距刻度 | 仅允许取 `¼ / ½ / 1 / 2 / 3 / 4` 个 `--lh`；Tailwind CSS v4 必须通过 **`@theme inline`** 映射至 `--spacing-*` 命名空间（`--spacing-q`、`--spacing-h`、`--spacing-1`..`--spacing-4`）及语义颜色别名（防止普通 `@theme` 在 `:root` 静态求值冻结暗色覆写与内书 `--book-font-size` 局部 `em`） |
-| 字阶（1.25 大三度）与首屏单一视觉重心 | 基于 `1em = 17px` 映射为 `12px (0.706rem)` / `13.6px (0.8rem)` / `17px (1rem)` / `21px (1.25rem)` / `26.5px (1.56rem)` / `33px (1.95rem)` / `41.5px (2.44rem)` / `52px (3.05rem)`；`EditionNumeral` 正赛届次头为 `96px+`，首页排印封面大数字采用流体缩放 **`clamp(88px, 14vw, 176px)`**；**首屏单一视觉重心铁律（D62）**：每个外刊页首屏仅允许 1 个主视觉重心（超大 `EditionNumeral`、`3 --lh` 题饰、或 `≥ 41.5px` 大标题三选一；带 `3 --lh` 题饰的栏目索引页主标题上限锁为 `33px`，唯首页排印封面允许以大数字为主重心、右上 `clamp(96px, 12vw, 160px)` 题饰为次重心）；**内书正文容器内**的局部副标题（`1.25em`）随 `--book-font-size` 等比缩放，引文、旁注与图注统一设为 **`--font-marginalia-size: max(12.5px, 0.8em)`** |
-| 外刊 3+9 非对称网格与三级线制 | 12 栏等宽网格，栏距 `1em`，容器最大宽 `1200px`，移动端折为 4 栏。**① 3+9 非对称骨架（D62）**：`lg/xl ≥ 1024px` 下，首页封面以下各段、`/events`、`/reading`、`/salon`、`/about` 采用**左 3 栏眉题轨（悬挂栏目眉题、年份标尺、筛选或简短导语）+ 右 9 栏内容主轨（净宽约 `880px`）**，各栏目页刊头统一为**「左 8 栏标题导语（`≤ 33px`）+ 右 4 栏右对齐 `3 --lh` 题饰 + 底沿 `2px` 栏头线」**（`03` 登录框占居中 4 栏、`06` 评议左吸附目录轨占 3 栏 `240px / 15rem`、`09` `/archive` 全表占 `960px–1040px`、`09` 漫游索书卡桌面端占居中 6 栏保持 `aspect-ratio: 7 / 4`，`< 640px` 移动端改为 `min-height: 240px; height: auto;`）；**② 三级线制**：L1 栏头线 `2px solid var(--ink-primary)`（线上留 `3 --lh`、眉题距线 `½ --lh`；若紧邻下方为 `ControlStrip` 自动省略刊头底线防双 `2px` 叠线）；L2 栏目内年度/届次分组 `1px solid var(--border-hair)`；L3 `WorkIndexRow` 行间改用 `1px solid color-mix(in oklab, var(--border-hair) 55%, transparent)`（或统一 SVG `stroke-dasharray="1 2"` 细线，消除 Chrome/Firefox/Safari 下 `1px dotted` 点形差异；`≤ 8` 行短列表隐藏行间线）；**③ 首页封面开本**：桌面端 `min-height: clamp(420px, 62vh, 640px)` 三段垂直撑开，首屏底沿自然露出下方「近期新作」`2px` 栏头线 |
-| 内书开本、扉页与三栏工作台 | 标准阅读版心采用 **`--measure-book: clamp(32em, 40em, 720px)`**（默认 `17px` 下精确固定 **40 字 `680px`**）；浮动书页桌面天头 `--page-padding-top: calc(3 * var(--lh))`、地脚 `--page-padding-bottom: calc(4 * var(--lh))`，书口左右 `--page-padding-inline: 4rem`（`1280px–1439px` 三栏态收至 `1.5rem`、移动端 `1.25rem`）；单篇正文顶置**左对齐错落扉页头**（归属眉题 → 明朝主标题 → 缩进 `2em` 文楷导语 → 细线署名行 → `1px` 双横线编目签 → 空 `2 --lh` 起正文），正文实行**缩进与段距二选一互斥律**（默认 `'cjk_indent'` 首行缩进 `2em` + 段距 `0`；可选 `'modern_block'` 无缩进 + 段距 `1 --lh`）与左缩进 `2em` 霞鹜文楷 `blockquote`（D64）；三栏侧轨固定 `rem`：**左目录 `--col-nav: 13.5rem`（`216px`）、右走廊 `--col-aside: 15.5rem`（`248px`）**（单篇气泡可用页边阈值 `--margin-bubble-min: 11rem`），完整三栏展开限定为 **`xl`（`≥ 1280px`）** |
-| 物理像素硬锁与字号缩放边界 | 外刊报头（`--header-eyebrow-h: 28px` + `--header-main-h: 64px`）、内书精度分流阅读眉栏（`pointer: fine` `--reader-eyebrow-h: 34px`、`pointer: coarse` `--reader-eyebrow-h: 44px`、`< 640px` 移动端内书合并单栏 `--reader-mobile-bar-h: 48px`）、`1px/2px` 分隔墨线、品牌印章（`24px/32px/48px`）与动态 OG 画布（`1200×630`）保持 `px` 物理硬锁（赛道与阵营形符改为 `round(nearest, clamp(6px, 0.42em, 9px), 1px)` 整像素对齐响应式 SVG，D60）；**`[A-/A+]` 字号调节仅驱动内书正文区的 `--book-font-size`**，侧栏宽度锁定 `rem` 永不随字号膨胀 |
+Tailwind v4 **必须**通过 **`@theme inline`** 映射 `--spacing-*` 与语义色彩别名，并显式锁定 **`640px / 1024px / 1280px` 三档断点**（移除默认 `md: 768px`，严禁全仓出现孤立 `768px` 断点或用普通 `@theme` 在 `:root` 静态求值冻结暗色覆写）：
 
 ```css
-/* tokens.css 核心尺度、内书开本与触控热区基线（V5.10.1 冻结） */
+@theme inline {
+  --breakpoint-sm: 640px;
+  --breakpoint-md: initial;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
 :root {
-  --col-nav: 13.5rem;            /* 固定 216px，与 --book-font-size 解耦 */
-  --col-aside: 15.5rem;          /* 固定 248px */
-  --measure-book: clamp(32em, 40em, 720px);
+  --u: 1em;
   --lh: 1.92em;
   --lh-mobile: 1.78em;
+  --measure-book: min(100%, clamp(32em, 40em, 720px));
   --font-marginalia-size: max(12.5px, 0.8em);
   --page-padding-top: calc(3 * var(--lh));
   --page-padding-bottom: calc(4 * var(--lh));
-  --page-padding-inline: 4rem;   /* 单栏及 >=1440px 宽屏 64px；1280-1439px 三栏态收至 1.5rem，移动端 1.25rem */
-  --washi-grain-opacity: 0.06;   /* 暂定中档，夜间覆写为 0.04，经 D29 样张三档实机签收锁定 */
-  --header-eyebrow-h: 28px;
-  --header-main-h: 64px;
-  --reader-eyebrow-h: 34px;
+  --page-padding-inline: 4rem;        /* 移动端 < 640px 为 1.25rem */
+  --header-main-h: 58px;              /* V6 单层轻透顶栏 */
+  --reader-eyebrow-h: 34px;           /* pointer: coarse 覆盖为 44px */
   --reader-mobile-bar-h: 48px;
-  --shell-total-h: calc(var(--header-eyebrow-h) + var(--header-main-h)); /* (editorial) 默认 92px */
+  --shell-total-h: var(--header-main-h);
+  --shell-visible-h: var(--shell-total-h);
 }
 [data-shell="book"] {
-  --shell-total-h: calc(var(--reader-eyebrow-h) + var(--header-main-h)); /* fine: 98px; coarse: 108px */
+  --shell-total-h: calc(var(--reader-eyebrow-h) + var(--header-main-h));
+  --shell-visible-h: var(--shell-total-h);
+}
+[data-shell="book"][data-header-collapsed="true"] {
+  --shell-visible-h: var(--reader-eyebrow-h);
 }
 @media (pointer: coarse) {
   :root { --reader-eyebrow-h: 44px; }
+  [data-shell="book"][data-header-collapsed="true"] { --shell-visible-h: 0px; }
 }
 @media (max-width: 639px) {
-  [data-shell="book"] { --shell-total-h: var(--reader-mobile-bar-h); } /* 移动端单栏 48px */
+  [data-shell="book"] { --shell-total-h: var(--reader-mobile-bar-h); --shell-visible-h: var(--reader-mobile-bar-h); }
+  [data-shell="book"][data-header-collapsed="true"] { --shell-visible-h: 0px; }
 }
 ```
 
-### R1 晓雾青白 / 墨砚色彩令牌（替换 V5 暖昼/暖墨夜）
+---
 
-#### R1.1 令牌表（唯一真源）
+## 3. 色彩体系：一纸贯通四案素纸 × 4% 分区印色（D68）
 
-昼 · 晓雾青白（`R <= G <= B`，零黄）：
+### 3.1 四套用户可切换全站素纸底色（零色温跳变 · `data-paper`）
 
-| token | 值 | 用途 |
-| --- | --- | --- |
-| `--bg-canvas` | `#EAEEF3` | 页面底 |
-| `--bg-notes` | `#E1E7F0` | 次舱（短笺） |
-| `--bg-tray` | `#F3F6FA` | 容器/托盘 |
-| `--bg-sheet` | `#FFFFFF` | 内容纸 |
-| `--bg-inset` | `#EDF1F7` | 凹槽/表头 |
-| `--ink-primary` | `#181C22` | 主文字 |
-| `--ink-secondary` | `#464E59` | 次文字 |
-| `--ink-muted` | `#5B6572` | 三级文字 |
-| `--border-hair` | `#D5DCE6` | `1px` 线 |
-| `--border-strong` | `#9AA6B5` | 结构线/顶线 |
-| `--accent-disp` | `#B2342C` | 朱砂展示字 |
-| `--accent-vermilion-ink` | `#9E2A22` | 朱砂小字 |
+全站所有路由共享同一套素纸底色与纯白内容书页，路由切换时大底色温绝对恒定；核心内容板块（正赛/活动文集、评议展卷与读本、空房间画布、讨论室 `NOTES/THREADS`、个人主页、共读书页）均抬升为纯净画廊白 `#FFFFFF`（夜 `#1A1918`/`#1C1A18`），以约 **`3%–4%` 的自然白阶浮沉**建立清晰视觉引导。
 
-夜 · 墨砚：
+读者可随时通过顶栏（或扉页右上角）`arictia` 星日/弦月按钮展开的浮层面板及移动抽屉，在以下 4 套素纸间切换（持久化至 `localStorage['ps-paper']` 与 `localStorage['ps-theme']`；`<head>` 防闪烁内联脚本同步写入 `<html data-paper="washi | porcelain | dawn | gallery" data-theme="light | dark">`，其中未存 `ps-theme` 的首次访问自动读取 `prefers-color-scheme: dark` 跟随系统昼夜，默认素纸为 `washi`）：
 
-| token | 值 |
-| --- | --- |
-| `--bg-canvas` | `#0F1115` |
-| `--bg-notes` | `#151921` |
-| `--bg-tray` | `#181C24` |
-| `--bg-sheet` | `#202631` |
-| `--bg-inset` | `#141820` |
-| `--ink-primary` | `#E6EAF0` |
-| `--ink-secondary` | `#AAB3C0` |
-| `--ink-muted` | `#8A94A2` |
-| `--border-hair` | `rgba(226,232,240,0.12)` |
-| `--border-strong` | `rgba(226,232,240,0.28)` |
-| `--accent-disp` | `#CC6258`（仅 >= `24px` 或 600 字重） |
-| `--accent-vermilion-ink` | `#F09F95`（小字） |
+| 方案键 (`data-paper`) | 名称 | 昼 · 页底 (`--bg-page`) | 昼 · 书页 (`--bg-sheet`) | 昼 · 微阶 (`--bg-whisper`) | 昼 · 主墨 / 次墨 / 弱墨 | 夜 · 页底 / 书页 / 微阶 | 夜 · 主墨 / 次墨 / 弱墨 | 气质定位 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **`washi`（默认）** | **宣白月晕** | `#F9F8F5` | `#FFFFFF` | `#F4F2EC` | `#1B1A18` / `#53504A` / `#716D65` | `#141311` / `#1C1A18` / `#22201D` | `#EBE6DD` / `#BCB5A9` / `#989084` | 较旧和纸提亮 3 倍去尽黄浊，留一丝无酸宣纸温润文气 |
+| `porcelain` | 冷素瓷白 | `#F6F6F4` | `#FFFFFF` | `#F1F1EE` | `#1B1B19` / `#52514D` / `#6E6C66` | `#131312` / `#1A1918` / `#201F1D` | `#E8E4DC` / `#B8B2A8` / `#969086` | 近中性极净白瓷，零暖黄干扰，最显朱砂与青瓷纯度 |
+| `dawn` | 破晓玉白 | `#F4F6F6` | `#FFFFFF` | `#EDF1F1` | `#191C1D` / `#4D5456` / `#687073` | `#121415` / `#191C1D` / `#1F2325` | `#E4E8E9` / `#B2BABD` / `#8E979B` | 含 1% 拂晓微凉天光的玉瓷白，与朱砂形成冷暖张力 |
+| `gallery` | 极白画廊 | `#FAFAFA` | `#FFFFFF` | `#F4F4F3` | `#1A1A1A` / `#525252` / `#707070` | `#111111` / `#181818` / `#1E1E1E` | `#E6E6E6` / `#B4B4B4` / `#919191` | 最轻盈的当代画廊白，纯凭细线与微妙白阶建层次 |
 
-**废止**：`#ECE8DF`、`#F2EDE3`、`#FAF9F7`、`#F3F2EE`、`#141310`、`#14130F`、`#1F1D18`、`#080705`、`#ECE6D9`、`#DCD5C6`、`#B5533C`。
+- **废止旧发黄和纸色值**：严禁再使用 V5 旧版泛黄低明度色值 `#ECE8DF`、`#E9E4D8`、`#F2EDE3`、`#EEE9DD` 作为大面积页面底色。
+- **分隔线与交互边框分离（`refactoring-ui §5.6` / WCAG 1.4.11）**：
+  - 装饰细线 `--border-hair`：昼 `rgba(27,26,24,0.09)` / 夜 `rgba(235,230,221,0.10)`（仅作结构分隔线，不得作输入框边界）；
+  - 交互控件边界 `--border-control`：昼 `#807B73` / 夜 `#7E786E`（实测四底对比度 `>= 3.1:1`，专用于文本输入框底线与表单控件边框）；
+  - 夜间浮层层级（`refactoring-ui §6.4.1`）：暗色模式下的抽屉、下拉菜单与悬浮素笺不依赖不可见的深色投影，改以明度抬升（页底 → 书页 → 微抬层）+ 顶部 `1px` 微亮墨线区分海拔。
+- **`color-mix()` 色彩空间硬锁**：全站所有 `color-mix()` 表达式**强制使用 `in oklab`**（严禁 `in oklch`，规避 Chromium Bug 565837690 在低彩度暗底上的洋红偏色）。
 
-#### R1.2 对比度验收（`culori` 4.0.2 实算，`wcagContrast`）
+### 3.2 分区 4% 印色与 `zone-tokens.ts` 五色区白名单注册表（Layer 2，D68、D74）
 
-昼：
+全站界面 96% 保持素纸与纸墨，仅在约 **4% 的关键视觉线索**（顶梁细线、序码、星丝、焦点巨字、`arictia` 主按钮与作品锚点）施用分区印色。所有覆盖必须集中声明于 `apps/web/src/config/zone-tokens.ts` 的 **5 个印色分区**，未登记分区不得私自覆盖 Layer 1：
 
-| 前景 / 底 | canvas | notes | tray | sheet | inset |
-| --- | --- | --- | --- | --- | --- |
-| `--ink-primary #181C22` | 14.68 | — | — | — | — |
-| `--ink-secondary #464E59` | 7.23 | — | — | — | — |
-| `--ink-muted #5B6572` | **5.08** | **4.76** | **5.46** | **5.92** | **5.22** |
-| `--accent-vermilion-ink #9E2A22` | 6.42 | 6.01 | — | 7.48 | — |
-| `--accent-disp #B2342C` | 5.27 | — | — | — | — |
+| 区域 (`zoneId`) | 路由范围 | 昼 · 关键印色（WCAG AA 实测） | 夜 · 关键印色（WCAG AA 实测） | 允许的 Layer 2 专属表现力与组件许可 |
+| --- | --- | --- | --- | --- |
+| `core`（默认主站） | `/home`、`/powlshaw*`、`/events*`、`/reviews*`、`/reading*`、`/lab`、`/authors*`、`/search`、`/about`、`/desk*`、`/inbox` | **朱砂双阶**：文本 `#9E2A22`（`7.48:1`）、展示与状态图形 `#B2342C`（`5.58:1`） | **草案三阶窑红（锁定）**：小字 `#F09F95`（`8.42:1`）、巨字/选中焦点/激活星轨 `#CC6258`（`4.82:1`）、静态纯装饰细框与未激活背景丝 **`#9E3E37`**（严禁作交互边框或状态图形） | 显式许可三项 Layer 2 组件：`CycleWheel` 循环转轮（`/powlshaw*`、`/events*`）、`SilkLayer` 悬链渐隐红丝（`/reviews*`）、`20px` 无框微红圆滴气泡（`/reading*`、`/works*`） |
+| `prologue` | `/` | 同 `core` 朱砂 | 同 `core` 三阶窑红 | 全屏纯净态、角落极细羽毛隐藏音轨《白鸟过河滩》、霞鹜文楷双墨阶 12 句库 |
+| `salon` | `/salon`、`/salon/notes`、`/salon/threads*` | **清新青瓷绿**：主印 `#2B665B`（`6.66:1`）、展示 `#35786C`；站内作品锚点保留朱砂 `#B2342C` / `#9E2A22` | **月青瓷**：主印 `#82C2B5`（`8.64:1`）、展示 `#65A89B`；站内作品锚点保留窑红 `#CC6258` / `#F09F95` | 纯白零绿底铺色双板块：`NOTES`（`1px dashed` 顶眉 + 纵向青瓷时间丝 `◇`）与 `THREADS`（`2px solid` 顶梁） |
+| `wander` | `/wander`（空房间） | **素铅银灰**：主印 `#4F545C`（`7.62:1`）、辅线 `#636973`；钉点与牵丝保留一缕朱砂 `#B2342C` | **月银灰**：主印 `#AEB6C2`（`8.59:1`）、辅线 `#949EAA`；钉点与牵丝保留窑红 `#CC6258` | 纯白立方二维画布、可开关 `28px` 极淡银灰点阵与四角裁切刻痕 `⌜ ⌝ ⌞ ⌟`、四轴正交标本积木、PNG 明信片导出 |
+| `works` | `/works/[slug]*` | 作品级 `--ws-*` 7 变量映射（D11） | 自动跟随当前素纸与夜间墨砚（`light_only`/`custom_only` 配 `[标准纸本]` 逃生钮） | `8+2` 装帧预设、6 斜杠块、`ws-` 无感 PostCSS 沙盒 |
 
-夜：
+### 3.3 柔和状态派生色（个人主页点格子、选区、高亮与黑幕）
 
-| 前景 / 底 | canvas | notes | tray | sheet | inset |
-| --- | --- | --- | --- | --- | --- |
-| `--ink-primary #E6EAF0` | 15.65 | — | — | — | — |
-| `--ink-secondary #AAB3C0` | 8.92 | — | — | — | — |
-| `--ink-muted #8A94A2` | **6.15** | **5.73** | **5.56** | **4.94** | **5.79** |
-| `--accent-vermilion-ink #F09F95` | 9.09 | 8.47 | — | 7.30 | — |
-| `--accent-disp #CC6258` | 4.91 | — | — | **3.94** | — |
+- **点格子阅读墙与共读进度矩阵（废除突兀纯黑砖）**：
+  - **已读（`done`）**：淡水墨轻晕（昼 `rgba(27,26,24,0.075)` + `1px solid rgba(27,26,24,0.24)` + 主墨数字；夜 `rgba(235,230,221,0.12)` + `rgba(235,230,221,0.28)`）；
+  - **在读（`reading`）**：微朱砂透晕（昼 `rgba(178,52,44,0.09)` + `1px solid #B2342C` + `#9E2A22` 数字；夜 `rgba(204,98,88,0.18)` + `#F09F95`）；
+  - **想读（`want`）**：素白透明底 + `1px solid var(--border-hair)` + 弱墨数字。
+- **其余交互派生色**：文本选区 `--sel-bg: color-mix(in oklab, var(--zone-accent) 14%, transparent)`；引述与检索命中高亮 `--hl-bg: color-mix(in oklab, #8C6200 18%, transparent)`（夜 `#DDB052 20%`）；黑幕 `.ps-block-heimu` 主墨遮盖、激活转 `--bg-whisper`；禁用态文字 `--ink-muted` + `1px dashed var(--border-control)`（禁全局 `opacity < 1` 糊字）；校验错误用全角 `！` + 朱砂文本墨、成功用 `✓` + 主墨；延迟 `400ms` 纯排印加载态 `「正在取卷……」`；`:lang(zh)` 正文超链接声明 `text-decoration-skip-ink: none`。
 
-> **必须遵守的两条推论**：
-> 1. V5 的 `--ink-muted #747F8C`（昼 3.49）与 `#757F8E`（夜纸面 3.75）**双双不达 AA**，已修正为 `#5B6572` / `#8A94A2`。任何回退都是 P0。
-> 2. `--accent-disp #CC6258` 在夜间纸面仅 `3.94`，**只允许 >= `24px` 或 600 字重**；13px 量级一律用 `--accent-vermilion-ink`。
+---
 
-#### R1.3 赛道形符与特活色库的处置
+## 4. 开源自托管字体工程与中文字号清晰度硬规（D08、D34、D68）
 
-- **赛道双编码（D33）失效**：V6 取消奇幻/科幻二分（第 10 届起 `'literary'`）。1–9 届历史归档保留旧四项以便渲染，但新作品不产生赛道形符。
-- **行标替代方案**（默认 Layer 1）：单色微标（`--ink-secondary`）或作者自拟风物签；`events/[slug]` 可登记自定义套色。
-- **特活传统色库（D39）**：由强制降为 Layer 2 可选项，默认不启用。启用时须同时给出 `--ev-accent`（图形/细线）与 `--ev-accent-ink`（文本安全）两个通道，且通过 CI 色差与对比度门禁。
-- **双阵营旗印**：`▲ faction_a` / `▼ faction_b` 保留（正交于赛道）。默认对 `canglv_jiangzi`，备选 `jiangzi_tenghuang`。
-- **`color-mix()` 强制 `in oklab`**：Chromium 在 chroma < 0.02 时会把色相归零成洋红，`in oklch` 会产生可见偏色。
+### 4.1 六级排印栈（修正 Windows 宋体退化与小字细针问题）
 
-#### R1.4 `zone-tokens.ts` 注册表契约
+| 角色变量 | 字体族栈（`:lang(zh)`） | 字重范围 | 强制规范与用途 |
+| --- | --- | --- | --- |
+| `--font-display-serif` | `'PS-CJK-Punct-Display', 'Newsreader', 'GenRyuMin', 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif` | `400` / `500` / `600` | 刊头、作品标题、活动节令巨字 `冬²⁶`；**严禁使用 `font-weight: 800`**（防 VF 退化为锯齿伪粗体） |
+| `--font-body-serif` | `'PS-CJK-Punct-Body', 'Newsreader', 'Noto Serif SC', 'Source Han Serif SC', Georgia, serif` | `400` / `600` | 全站默认 `body` 字体、小说正文、评议展卷与读本、共读书页、书评；桌面 `17px` / 移动 `16px` |
+| `--font-marginalia` | `'PS-CJK-Punct-Kai', 'Newsreader Italic', 'LXGW WenKai Screen', 'Kaiti SC', 'KaiTi', serif` | `400` | 扉页 12 句短句、作者导语、`blockquote`、共读便笺、讨论室 `NOTES`、首页风物轻签；下限 `max(12.5px, 0.8em)` |
+| `--font-en` | `'Newsreader', Georgia, 'Times New Roman', serif` | `300`（仅 `>= 24px`）/ `400` / `600` | 正赛阿拉伯巨数 `10/09`、评议半透作品序号 `01`、共读圆滴气泡数字、点格子编号；开启 `tabular-nums` |
+| `--font-mono` | `'JetBrains Mono', 'Source Code Pro', ui-monospace, monospace` | `400` / `500` | **严格仅限纯数字、英文代码、日期与坐标读数（如 `EST. 2017`、`#01`、`X 08 · Y 18`）；严禁用于含中文的小号控件标签** |
+| `--font-ui` | `system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', sans-serif` | `400` / `500` | **凡 `<= 13px` 的含中文辅助控制标签与状态栏（如「状态」「防剧透锁」「共读气泡」「只看楼主」、索引签、密集矩阵表头、微徽签）一律强制 `>= 12px` + `--font-ui` `font-weight: 500`**，彻底消除 `11px` 细针状宋体退化（仪式按钮 `ArictiaButton` 允许保持衬线 `>= 14px` `500`） |
 
-```ts
-export interface ZoneTokenEntry {
-  zone: string;                    // 'salon/notes' | 'wander' | 'reviews/exhibit' | ...
-  allow: Partial<Record<TokenName, string>>;  // 可覆盖令牌
-  interactions: string[];          // 允许的非标准交互
-  owner: string;                   // 责任模块（01–10）
-  reviewBy: string;                // 到期复核日期 YYYY-MM-DD
+- **自托管与子集校验**：`apps/web/scripts/build-fonts.mjs` 将 5 款 OFL 字体切分为带指纹 WOFF2 分片（统一 `font-display: swap`），同步产出保留 `GSUB`/`chws`/`halt`/`vhal`/`kern` 表的三套 `PS-CJK-Punct-*` 微子集（单文件 `< 15 KB`）与 `og-display-subset.ttf`；首屏 `<link rel="preload">` 严格限定 3 枚（思源宋体高频片、`Newsreader` 拉丁片、`PS-CJK-Punct-Body-400`）。
+
+---
+
+## 5. 按钮动效、控件分级与 `arictia` 交互原语（D68）
+
+### 5.1 核心主操作原语：`ArictiaButton`（复刻 `arictia.github.io` `.button1`）
+
+用于全站高仪式感主操作——扉页双门（`进入质明集` / `空房间`）、评议登录专属 `✥ 执笔评议` / `落笔提交`、空房间 `✥ 抽取` / `打乱房间` / `布置房间`、共读 `✥ 报名本期共读` / `落笔留泡`：
+
+```css
+.arictia-btn1 {
+  --offset: 6px;
+  --bsize: 1px;
+  --hover-tint: color-mix(in oklab, currentColor 4%, transparent);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  position: relative; padding: 7px 20px; background: transparent; border: 0;
+  font-family: var(--font-body-serif); font-size: 14px; font-weight: 500; letter-spacing: 0.16em;
+  cursor: pointer; border-radius: 0;
+  box-shadow: inset 0 0 0 var(--bsize) currentColor;
+  transition: background-color 0.55s ease, color 0.35s ease;
 }
+@media (pointer: coarse) {
+  .arictia-btn1 { min-height: 44px; min-width: 44px; }
+}
+.arictia-btn1:hover, .arictia-btn1:focus-visible { background: var(--hover-tint); }
+.arictia-btn1:focus-visible { outline: 2px solid currentColor; outline-offset: 8px; }
+.arictia-btn1__h, .arictia-btn1__v {
+  position: absolute; top: var(--h-off, 0); right: var(--v-off, 0); bottom: var(--h-off, 0); left: var(--v-off, 0);
+  pointer-events: none;
+  transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arictia-btn1__h { --v-off: calc(var(--offset) * -1); border-top: var(--bsize) solid currentColor; border-bottom: var(--bsize) solid currentColor; }
+.arictia-btn1__v { --h-off: calc(var(--offset) * -1); border-left: var(--bsize) solid currentColor; border-right: var(--bsize) solid currentColor; }
+.arictia-btn1:hover .arictia-btn1__h, .arictia-btn1:focus-visible .arictia-btn1__h { transform: scaleX(0); }
+.arictia-btn1:hover .arictia-btn1__v, .arictia-btn1:focus-visible .arictia-btn1__v { transform: scaleY(0); }
+/* 夜间悬浮纸晕提高至 8%；prefers-reduced-motion: reduce 禁用缩放仅保留静帧微亮与 2px 焦点环 */
 ```
 
-合并规则：`zone` 值覆盖 Layer 1 默认；未登记项无覆盖；冲突取更严格（圆角取小、对比度取高）。新增 `zone` 的 PR 必须附 `culori` 输出。
+### 5.2 全站按钮颜色分级与反 SaaS 纪律（`refactoring-ui §2.4`）
 
-
-### R2 作品级色彩变量契约（D11）
-
-单篇装帧模板与作者自定义 CSS（归 `04`）必须使用以下 7 个作品级变量写色，不得绕过变量将整篇底色/字色写死为不适配夜间的硬编码色值（特殊声明 `light_only` / `custom_only` 除外）：
-
-| 作品变量 | 默认映射令牌 | 用途 |
+| 控件层级 | 视觉与颜色规则 | 典型场景 |
 | --- | --- | --- |
-| `--ws-paper` | `var(--bg-book-page)` | 作品画布底色 |
-| `--ws-ink` | `var(--ink-primary)` | 作品主正文墨色 |
-| `--ws-ink-soft` | `var(--ink-secondary)` | 副标题、引文、舞台提示墨色 |
-| `--ws-muted` | `var(--ink-muted)` | 脚注标记、时间戳、辅助元数据 |
-| `--ws-hair` | `var(--border-hair)` | 分割线、稿纸格线与框线 |
-| `--ws-accent` | `var(--accent-vermilion-ink)` | 主强调文字、边框色与阅读进度线 |
-| `--ws-accent-alt` | `var(--accent-indigo-ink)` | 次强调文字与链接色 |
-
-如「现代馆藏卷宗体」的素笺底或科幻青瓷底，均通过对应预设类名在 `[data-theme="light"]` 与 `[data-theme="dark"]` 下分别重定义 `--ws-*` 实现，禁止叠加泛黄污渍滤镜。
-
-### R3 开源自托管字体、中式标点归位与视觉定调样张（D08、D19、D29、D34）
-
-全站建立在 5 款 SIL OFL 开源字体加 `system-ui` 之上，零商业授权依赖；**全站所有 WebFont `@font-face` 统一显式声明 `font-display: swap`**，保障首屏文本立即可读且不触发长时隐形文字闪烁（FOIT）。
-
-#### 1. 中西标点归位子集 `PS-CJK-Punct`（D34）
-
-为解决「西文在前」字体栈导致中文弯引号、破折号、省略号与间隔号落入 `Newsreader` 窄字形、以及跨字体文件导致相邻中文标点无法触发 OpenType 挤压的问题，`build-fonts.mjs` 从思源宋体、源流明体、霞鹜文楷中分别抽取标点子集，**码位覆盖原中西共用标点与中文全角标点全集**：
-- 中西共用标点：`U+2018-2019` `‘’`、`U+201C-201D` `“”`、`U+2014` `—`、`U+2015` `―`、`U+2E3A` `⸺`、`U+2026` `…`、`U+00B7` `·`；
-- 中文全角标点：`，。、；：？！《》「」『』（）【】`（`U+FF0C`、`U+3002`、`U+3001`、`U+FF1B`、`U+FF1A`、`U+FF1F`、`U+FF01`、`U+300A-300B`、`U+300C-300F`、`U+FF08-FF09`、`U+3010-3011`），确保连续标点（如 `。”`、`》，`、`（「`）全部落在同一字体文件内，正确触发 OpenType `chws` / `halt` 标点挤压。
-
-产物生成 `PS-CJK-Punct-Body`（同时产出 **`400` 与 `600` 双字重子集**，防止 `<strong>` 内弯引号触发伪粗体或回退西文）、`PS-CJK-Punct-Display`（`400` / `500`）与 `PS-CJK-Punct-Kai`（`400`），且**子集化必须完整保留原字体的 OpenType `GSUB` 连字替换表与 `chws`/`halt`/`vhal`/`kern` 表**以确保连续双破折号 `——` 合字不断裂、相邻全角标点正确挤压：
-- 中文默认语境 `:lang(zh)` 将对应 `PS-CJK-Punct-*` 置于栈首；
-- 外文段落/行内片段 `:lang(en)` 与 `EditionNumeral` 显式移除该子集，保留 `Newsreader` 原生西文标点。
-
-#### 2. 五级排印栈定义
-
-1. **`--font-display-serif`（刊头、作品标题、目录主标题）**：
-   - `:lang(zh)`：`'PS-CJK-Punct-Display', 'Newsreader', 'GenRyuMin', 'Source Han Serif SC', serif`
-   - 展示标题固定轻至中字重（`400` / `500`）防笔画粘连，中文 `letter-spacing: 0.03em`；西文刊期大数字与外文斜体启用 `Newsreader` `opsz` 光学尺寸并设 `-0.015em` 紧凑字距。
-   - 右对齐栏目眉题（如 `近期新作`）统一收编至字阶 **`13.6px (0.8rem)`**、`letter-spacing: 0.14em`、`color: var(--ink-muted)`。
-2. **`--font-body-serif`（长篇小说、评议长卷、共读书页、书评）**：
-   - `:lang(zh)`：`'PS-CJK-Punct-Body', 'Newsreader', 'Source Han Serif SC', serif`
-   - 正文字重 `400`、加粗强调 `600`（严禁伪粗体）；桌面 `17px` / 移动 `16px`（内书正文容器由 `--book-font-size` 驱动，供 `[A-/A+]` 独立缩放），桌面与平板行距 `--lh: 1.92em`，`< 640px` 移动端收紧至 `--lh-mobile: 1.78em`；西文与行内数字启用 `font-feature-settings: "kern" 1, "liga" 1, "onum" 1`。
-   - **中文细节排印（渐进增强）**：开启 `text-spacing-trim: trim-start`、`hanging-punctuation: allow-end` 与 `text-autospace: normal`；不支持的旧版浏览器平滑回退。
-3. **`--font-marginalia`（作者原注、作品导语题记、正文 `blockquote` 引文块、共读便笺、提问箱信笺）**：
-   - `:lang(zh)`：`'PS-CJK-Punct-Kai', 'Newsreader Italic', 'LXGW WenKai Screen', serif`
-   - 外刊层字阶 `13.6px (0.8rem)`、行高 `1.75`；**内书正文容器内旁注与图注统一采用 `--font-marginalia-size: max(12.5px, 0.8em)`**，随 `--book-font-size` 等比缩放的同时锁定 `12.5px` 物理下限（防止 `[A-]` 缩至 `14px` 时霞鹜文楷细笔断裂发虚）；正文 `blockquote` 引文块采用整块左缩进 `2em`（窄屏 `1.5em`）+ 上下各空 `1 --lh`（废除博客式左侧粗灰竖条，D64）；拉丁字符定向映射至 **`Newsreader Italic`** 斜体 `@font-face`，与霞鹜文楷的手札书写意味自然呼应。
-4. **`--font-mono`（序号、字数、时间戳、矩阵坐标、打字机模板）**：`'JetBrains Mono', ui-monospace, monospace`，强制 `font-variant-numeric: tabular-nums`。
-5. **`--font-ui`（表单、排印按钮、索引签、高密度控制条、`≤ 12px` 密集图表标签）**：`system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif`（零网络下载纯系统无衬线栈，移除未自托管的 `Inter` 以消除本机安装差异带来的跨机字宽漂移，`letter-spacing: 0.02em`，D61）。
-
-#### 3. 构建分片与 D29「视觉定调样张」关卡
-
-- **`apps/web/scripts/build-fonts.mjs`**：
-  - 使用 `cn-font-split` 切分全部 OFL 字体为带内容哈希的 WOFF2 `unicode-range` 分片输出至 `public/fonts/`，所有生成的 `@font-face` 统一声明 `font-display: swap`，同步产出三套扩展全角标点后的 `PS-CJK-Punct-*` 微子集（单文件 `< 15 KB`）；构建脚本**显式校验 `pyftsubset` 产物保留 `halt`、`vhal`、`chws`、`kern`（及破折号 `GSUB`）OpenType 表**，缺失任一表即阻断构建，保障中文标点挤压与字距微调生效；
-  - 抽取常用汉字与馆藏标题/笔名字符集的静态单文件子集 `og-display-subset.ttf`（约 `1–1.5 MB`）供服务端 `/api/og`（Node 运行时）直接加载，并配合缺字回退字体兜底（D56）；
-  - **首屏 `<link rel="preload">` 节制规则**：全站 `<head>` 严禁批量预加载全部分片，首屏预加载配额严格限定为 **3 个 WOFF2 请求**：**首片思源宋体（高频常用字片）、首片 `Newsreader` 拉丁体，以及 `< 15 KB` 的 `PS-CJK-Punct-Body-400.woff2`**（消除中文弯引号与全角标点晚于正文落盘导致的引号跳变 CLS），避免阻塞首屏关键渲染路径；
-  - 为每款 WebFont 生成精确度量对齐回退 `@font-face`（`size-adjust`、`ascent-override`、`descent-override`）；
-  - 结合 `10` 迁移语料输出 `font-coverage-report.json`。
-- **P1 视觉定调样张人工签收（D29、D58–D65 升级）**：在展开业务页面批量开发前，先交付一页完整的视觉定调样张页，涵盖基础混排与 **9 项 V5.9 新增签收块**——① 暖昼/暖墨夜（含微暖墨与旧冷灰对照）× 外刊 3+9 骨架与内书开本留白；② 内书和纸纤维瓦片三档不透明度并排实机对照（昼 `0.04 / 0.06 / 0.08`、夜 `0.03 / 0.04 / 0.05`）敲定 `--washi-grain-opacity`；③ 外刊三级线制（`2px` 栏头线、`1px` 分组线、`WorkIndexRow` 半透明细线/SVG `stroke-dasharray="1 2"` 细点线 vs 短表无线对照）；④ `源流明体` + `思源宋体` + `PS-CJK-Punct` + `霞鹜文楷/Newsreader Italic` 混排及单篇错落扉页头、`cjk_indent`/`modern_block` 对比；⑤ `BrandMark` 墨印/朱印与 `3 --lh (98px)` 局部特写裁切铜版题饰（浑天仪、东亚鸮类）及首页 `640px/768px/1024px` 下三位馆藏数与 `clamp(96px, 12vw, 160px)` 题饰零碰撞验证；⑥ `1x / 2x` 屏下 `6px / 7px / 9px` 响应式 SVG 形符（含 `1.5px` 描边空心圆）与 `<Icon />` 方头尖角转译对照；⑦ 双阵营 `canglv_jiangzi` / `jiangzi_tenghuang` 在正常视觉与 Protan/Deutan 色弱滤镜下的辨识度；⑧ 交互状态色全集（`::selection`、`--hl-bg`、黑幕、禁用、`[ ✕ ]` 危险操作 vs `！` 错误、`✓` 成功、「正在取卷……」加载态、中文 `skip-ink: none` 链接）与四仪式动效 demo；⑨ `ProseFigure`（亮图自动 `data-bright`、暗图原貌、线稿 `data-paperize` 纸色化）与 OG「迷你排印封面」在 `1200×630` 及 `300px` 缩略图下的实测效果，经主创人工签收后再推进后续视图开发。
-
-### R4 共享排印组件规格（D33、D35、D36、D60–D62、D64）
-
-- **`SectionRule`（外刊 L1 栏头线与栏目眉题原语，D62）**：
-  - 顶边 `2px solid var(--ink-primary)`，线上方固定留白 `3 --lh`，眉题（`13.6px`、`letter-spacing: 0.14em`、`color: var(--ink-muted)`）距线 `½ --lh`；`lg/xl` 3+9 非对称骨架下悬挂于左 3 栏顶沿或通栏统领双轨；**当栏头正下方紧邻 `ControlStrip` 时，自动省略本组件的 `2px` 墨线**，防止两条 `2px` 粗线叠压。
-- **`WorkIndexRow`（纯排印细线标题行）**：
-  - 高度收编为桌面端 **`1.5 --lh`（约 `49px`）**、移动端 **`1.75 --lh`（约 `54px`）**，遵循三级线制 L3：**长列表行间默认采用 `1px solid color-mix(in oklab, var(--border-hair) 55%, transparent)`（或统一 SVG `stroke-dasharray="1 2"` 细点线）低权重分隔线，当同一列表块总行数 `≤ 8` 行时自动隐藏行间线仅靠行距呼吸**（D62），零圆角零阴影；悬停底色转 `--bg-subtle`、**左侧浮现 `2px` 竖标（`2px solid var(--ink-primary)`）**且主标题 `120ms` 右移 `2px`。
-  - **长列表阅读宽度与年度/届次分组**：3+9 非对称骨架页面中列表自然落于右 9 栏（净宽约 `880px`）；`/archive` 等全量宽表列表在桌面端收紧容器最大宽至 **`960px–1040px`**，并按年度或届次插入 L2 `1px solid var(--border-hair)` 细线分组标头。
-  - **标准单层行与高密度双层变体（`variant="default | compact-2line"`，D57）**：
-    - `default`（常规书目与归档）：`JetBrains Mono` 序号（`2.5em`）→ `<TrackGlyph />` 赛道形色符 → `display-serif` 主标题（紧随可选单句无剧透导语）→ 右对齐笔名、等宽净字数、`NEW` / `UPD` 朱砂虚线微戳（**强制使用 `--accent-vermilion-ink`**，严禁使用 `--accent-vermilion`）。
-    - `compact-2line`（专用于 `05` 双阵营 BP 对决列表等含 ≥ 6 项信息元的密集场景及 `< 640px` 窄屏长标题）：固定双行结构不乱折——第一行排印序号、`<TrackGlyph />` / `<FactionGlyph />`、完整作品主标题与右侧微戳/赞成票主钮；第二行缩进对齐主标题左缘，以 `13px --ink-muted` 排印作者/阶段隐名码、等宽净字数、所属对战组与必写 BP Tag 微签。
-- **`ControlStrip`（高密度业务页功能控制条，反「线框疲劳」原语，D57、D62）**：
-  - 专用于 `/archive` 包含/排除筛选栏、`06` 评议板块筛选与冻结矩阵表头、`05` BP 词池抽屉顶栏等高密度交互控制区；
-  - 统一采用 **`border-top: 2px solid var(--ink-primary); background-color: var(--bg-subtle); border-bottom: 1px solid var(--border-hair);`**（`0px` 直角、零阴影），在严守零卡片反目标的前提下清晰区分「操作控制区」与下方「纯白/和纸内容阅读区」；与上方栏目刊头衔接时独占唯一一条 `2px` 顶墨线。
-- **`BookTitleBlock`（内书单篇左对齐错落扉页头原语，D64）**：
-  - 置于浮动书页天头（`3 --lh`）之下，废除居中对称堆叠：顶置小号归属眉题（`13.6px --ink-muted`，含 `<TrackGlyph />`）→ 源流明体主标题（`33px–41.5px`，行高 `1.35`）→ 可选左缩进 `2em` 霞鹜文楷无剧透导语 → 细线署名与净字数/首发年月行 → 活动规则/BP 凭证收束为 `1px` 上下双横线「馆藏编目签」（零四方框），下留 `2 --lh` 起排正文首段。
-- **`ProseFigure`（正文受控内嵌插图组件，智能暗色与线稿纸色化，D61）**：
-  - 仅用于作品正文、词条与评议中作者显式插入的受控插图（区别于严禁出现在列表中的作品封面图）；
-  - 水平对齐于中央 `40em` 正文版心（`max-width: 100%; height: auto; display: block; margin-block: var(--space-1)`），`0px` 直角，可选 `1px solid var(--border-hair)` 细边；
-  - 图注（`<figcaption>`）使用 `--font-marginalia`、相对字阶 **`max(12.5px, 0.8em)`**、`color: var(--ink-muted)`，距图下沿 `½ --lh`；
-  - **「夜 · 灯下墨纸」智能亮图柔化与线稿纸色化（D61）**：
-    1. **上传期自动亮度判定**：图片入库经 `sharp` 重编码时同步调用 `stats()` 计算 Rec.709 平均亮度与四边 `4%` 边缘带高亮像素（`L > 0.92`）占比，满足**平均亮度 `≥ 0.70` 或边缘白底占比 `≥ 0.60`** 时写入 `01` `media_assets.is_bright = 1`，消毒保存正文时自动为对应 `<img>` 注入 `data-bright`；
-    2. **精准按需降亮**：在 `html[data-theme="dark"]` 下，**仅对带 `data-bright`（或作者手动标注 `data-dim`）且未标注 `data-no-dim` 的图片施加 `filter: brightness(0.88) contrast(0.95)`** 柔和降亮，夜色摄影与深色原画默认 `100%` 原貌保留；
-    3. **线稿纸色化（`data-paperize`）**：作者可在书桌编辑器对纯黑白地图、族谱或手绘线稿勾选「纸色化」写入 `data-paperize`——昼间施加 `mix-blend-mode: multiply` 融入清润和纸，夜间施加 `filter: invert(1) hue-rotate(180deg)` 配合 `mix-blend-mode: screen` 使白底化入 `#1F1D18` 灯下墨纸（注：此系作者主动针对线稿插图开启的混合模式，与 D36 禁止对页眉题饰用 `invert` 互不冲突；`.work-skin-canvas` 显式铺设 `background-color: var(--ws-paper)` 实底保障在 `isolation: isolate` 内混合生效）。
-- **`TrackGlyph` 与 `FactionGlyph`**：整像素对齐响应式内联 SVG 形色双编码原语（`● ■ ○ ◆` 与 `▲ / ▼`，见 R1.2、R1.3）。
-- **`Etching`**：矢量化局部特写铜版题饰掩膜组件（见 R5）。
-- **`Icon`**：功能区方头尖角图标封装组件（覆写 `strokeLinecap="square"`, `strokeLinejoin="miter"`，外刊禁用，见 R5）。
-- **`BrandMark`**：阴刻飞鸟圆印与横排字标组件（见 R7）。
-- **`IndexTab`**：直角无框索引签组件（见 R8，全站替代「胶囊」）。
-- **`Hairline`**：全站 `1px solid` / 半透明细线 / SVG `stroke-dasharray="1 2"` 细点线分隔原语。
-- **`EditionNumeral`**：`Newsreader` 轻字重（`300`）大号刊期数字（正赛届次头 `96px+`，首页排印封面采用流体缩放 `clamp(88px, 14vw, 176px)` 防三位馆藏数碰撞右上 `clamp(96px, 12vw, 160px)` 题饰，不挂 `PS-CJK-Punct`）。
-- **`Stamp`**：`0px` 直角微印章（如 `〔正典〕`、`〔演绎〕`、`◉ 决赛入围`、`UPDATE`；涉及 `< 24px` 朱砂文字者一律取 `--accent-vermilion-ink`），支持挂载盖印仪式。
-- **`Fleuron`**：三款古典章节分隔尾花组件（西洋古典 `❧`、`⁂` 与东亚古典三连零 **`〇〇〇`**，统一由 `0.8em` 高度 `--ink-muted` 内联 SVG 渲染以消除跨字体缺字回退，外层 `<hr>` 承载分隔语义，上下各空 `1 --lh`，D60）。
-- **`Colophon`**：实体书式出版奥付页脚（缀 `32px` 朱砂飞鸟圆印、创社年份、本届策划/评委致谢、馆藏篇数、RSS、导览入口与 `[ 返扉页 ]` 回 `/` 链接，D66）。
-
-### R5 25 项核心美术资产、6 枚特活储备题饰与博物铜版管线（D20、D36–D38、D42、D58、D60、D65）
-
-严禁作品列表出现封面图（正文受控内嵌插图须经 `ProseFigure` 排印规范约束，见 R4）；全站美术资产定为 **25 项核心资产 + 6 枚特活储备题饰**（取消外部音频与实时滤镜）：
-
-| 类别 | 编号 | 清单与规格 |
-| --- | --- | --- |
-| A. 品牌标识与印章（4） | `AST-01`–`04` | `AST-01` 阴刻飞鸟圆印 `brand-mark.svg`（墨印/朱印双变体）；`AST-02` 品牌横排字标与多端图标套件（`favicon.svg` / `favicon.ico` / `apple-touch-icon.png`）；`AST-03` 正赛 `◉` 入围微墨章；`AST-04` 世界观 `〔正典〕/〔演绎〕` 微印 |
-| B. 博物/天文铜版题饰（10 核心 + 6 储备） | `AST-05`–`14` 及 `AST-R1`–`R6` | 局部特写裁切 + 矢量化单路径 SVG 掩膜（`/etchings/*.svg`，单枚 **`≤ 20 KB`**；桌面/平板常规高度统一升至 **`3 --lh`〔约 `98px`〕**、`< 640px` 移动端保持 **`2 --lh`〔约 `57px`〕**，首页排印封面唯一允许 **`clamp(96px, 12vw, 160px)`**），母题见下表 |
-| C. `1px` 内联 SVG 图解（8） | `AST-15`–`22` | `AST-15` 导览页空间平面案内图、`AST-16` 漫游页黄历曲尺框与索书卡框、`AST-17` 盲猜揭晓连线、`AST-18` 危机合约叙事方阵与曲线尺、`AST-19` 大航海海图语汇文学地图底图（等高线与经纬网）、`AST-20` 世界观弦月预告纹章、`AST-21` 提问箱邮票齿孔线框、`AST-22` 古典尾花集（`❧` / `⁂` / `〇〇〇` 内联 SVG） |
-| D. 图标、纸纹与模板（3） | `AST-23`–`25` | `AST-23` `lucide-react` 方头尖角功能区图标封装 `<Icon />`（覆写 `square / miter`，`1x` 屏 `strokeWidth={1.5}` / `≥ 2dppx` 高分屏 `1.25`，**外刊层严禁使用**）；`AST-24` 预烘 `256×256` 无缝 AVIF 纸纤维灰度瓦片（`≤ 6 KB`，由 `--washi-grain-opacity` 驱动）；`AST-25` 动态 OG「迷你排印封面」模板（顶部 `4px` 主墨栏头线） |
-
-#### 1. 10 枚核心题饰 + 6 枚储备题饰：东亚博物融合谱系（D37、D58）
-
-保持单色线刻（铜版/石版）统一工艺，采选范围扩充至 **18–19 世纪博物学与天文仪器铜版/石版图谱（含西方出版的东亚题材博物图谱，如西博尔德《日本植物志 Flora Japonica》《日本动物志 Fauna Japonica》中轮廓线清晰的图版；来源严格限定：Met Open Access CC0、Biodiversity Heritage Library、Old Book Illustrations；仍不使用「书格」木刻与 Wikimedia 杂源）**：
-
-| 编号 | 落位页面 / 用途 | 定案母题（P1 实采选定具体图版号） | 学科与地域谱系 |
-| --- | --- | --- | --- |
-| `AST-05` | 季刊首页（`/home` 默认与正赛封面）、`/powlshaw` | 浑天仪（局部刻度环特写） | 天文仪器 |
-| `AST-06` | 奇幻赛道页眉 | **东亚古树 / 蕨类博物图版**（配月相） | 东亚植物博物 |
-| `AST-07` | 科幻赛道页眉 | 星轨 / 太阳系仪（局部齿轮星轨特写） | 天文仪器 |
-| `AST-08` | 冬季特活默认（`10–3` 月回退） | **东亚鸮类博物图谱**（如《日本动物志》鸮首特写） | 东亚动物博物 |
-| `AST-09` | 夏季特活默认（`4–9` 月回退） | 航海罗盘（方位花特写） | 航海仪器 |
-| `AST-10` | 共读书目（`/reading`） | **东亚植物标本压叶**（如《日本植物志》折枝图版） | 东亚植物博物 |
-| `AST-11` | 讨论室（`/salon`） | 蒸馏器 / 烧瓶 | 实验仪器 |
-| `AST-12` | 总归档（`/archive`） | 标本抽屉 | 博物收藏 |
-| `AST-13` | 随机漫游（`/wander`） | 沙漏 | 计时仪器 |
-| `AST-14` | `404` / `403` 异常页 | 星图中的迷失彗星 | 天文星图 |
-| `AST-R1`–`R6` | 特活储备库（供 `05` `events.emblem_asset_key` 下拉选配，不计入 25 核心项） | 对应 6 色意象候选（**东亚题材 `≥ 3` 枚**）：`reserve-shiqing` 鹤/水鸟、`reserve-canglv` 古松球果/银杏、`reserve-jiangzi` 泡桐/紫藤花序、`reserve-tenghuang` 黄铜日晷/显微镜、`reserve-tuorong` 矿物晶簇、`reserve-zheshi` 地质岩层剖面 | 东亚与古典博物储备 |
-
-#### 2. 局部特写裁切与矢量化掩膜管线（`apps/web/scripts/etching-process.mjs`，D36、D58）
-
-```text
-公版铜版/石版原图 + etchings.manifest.json（逐枚定义高辨识度局部特写裁切框 cropBox）
-  → sharp 局部特写裁切、去白边、自适应二值化（强制校验目标 3 --lh [98px] / 1x 标准屏下相邻线条最小净线距 ≥ 1.5px 且最细线宽 ≥ 0.75dppx，线距不足或排线粘连直接阻断构建）
-  → potrace 单路径矢量化 → SVGO 压缩（单枚 ≤ 20 KB）→ 输出带内容指纹的 public/etchings/<name>.<hash>.svg 与静态清单映射
-```
-
-- 前端统一封装 `<Etching name="armillary" />`，通过构建期生成的指纹映射加载 `mask-image: url(/etchings/armillary.<hash>.svg); mask-size: contain; background-color: currentColor` 着色（确保满足一年 `immutable` 缓存安全前提）：**彻底删除 `filter: invert(0.88) hue-rotate(180deg)` 滤镜方案**，昼夜切换自动跟随文本色令牌。
-- 着色纪律：常规页眉取 `--ink-secondary`；扉页特例取 `--accent-vermilion`；特活微站与特活首页封面取 `--ev-accent`。
-- `apps/web/assets/CREDITS.md` 必须逐枚登记全部 **16 枚题饰（10 核心 + 6 储备）**：**原图谱书名、图版号、局部裁切说明、来源 URL 与 CC0/公版授权依据**。
-- **零 AI 生成图红线与构建期核验（D56、D58）**：仓库 `apps/web/assets/` 与 `public/` 严禁混入任何 AI 生成插画、纹理或位图；CI 脚本强制核验 `public/etchings/*`（含储备库）全部与 `CREDITS.md` 公版台账及 `etchings.manifest.json` 一一对应、其余品牌与图解资产均为人工/代码绘制矢量或程序化噪声瓦片（`AST-24`）。
-
-#### 3. 全部 25 项核心资产 + 6 枚储备题饰挂载表（D56、D58、D60、D65）
-
-补齐全部核心与储备资产的明确挂载路由与组件，确保零悬空资产：
-
-| 资产编号 | 资产名称 | 挂载组件 | 挂载页面 / 路由 |
-| --- | --- | --- | --- |
-| `AST-01` | 阴刻飞鸟圆印 `brand-mark.svg` | `<BrandMark />`、`Colophon` | 全站报头（固定 `24px`）、页脚奥付（`32px`）、`/404`、`/403`、`/api/og`（`48px`）、合订本扉页 |
-| `AST-02` | 横排字标与多端图标套件 | `<BrandMark />`、`<head>` 图标声明 | 全站报头、浏览器标签页、iOS 主屏快捷方式 |
-| `AST-03` | 正赛 `◉` 入围微墨章 | `<Stamp variant="finalist" />` | `/powlshaw/[edition]`、`/events/[slug]`、`/events/[slug]/reviews` |
-| `AST-04` | 世界观 `〔正典〕/〔演绎〕` 微印 | `<Stamp variant="canon \| apocrypha" />` | `/lore/[universe]`、`/lore/[universe]/[entrySlug]` |
-| `AST-05` | 浑天仪局部特写题饰 | `<Etching name="armillary" />` | `/home`（默认与正赛排印封面，`clamp(96px, 12vw, 160px)`）、`/powlshaw`（`3 --lh`） |
-| `AST-06` | 东亚古树/蕨类（配月相）题饰 | `<Etching name="fern-moon" />` | `/powlshaw/[edition]`（奇幻赛道分区页眉）、`/archive?include_track=fantasy` |
-| `AST-07` | 星轨/太阳系仪局部特写题饰 | `<Etching name="orrery" />` | `/powlshaw/[edition]`（科幻赛道分区页眉）、`/archive?include_track=scifi` |
-| `AST-08` | 东亚鸮类博物图谱题饰 | `<Etching name="owl" />` | `/events/[slug]`（`10–3` 月冬季特活默认页眉与首页冬活封面） |
-| `AST-09` | 航海罗盘方位花题饰 | `<Etching name="compass" />` | `/events/[slug]`（`4–9` 月夏季特活默认页眉与首页夏活封面） |
-| `AST-10` | 东亚植物标本压叶题饰 | `<Etching name="herbarium" />` | `/reading`、`/reading/[slug]` |
-| `AST-11` | 蒸馏器/烧瓶铜版题饰 | `<Etching name="alembic" />` | `/salon` |
-| `AST-12` | 标本抽屉铜版题饰 | `<Etching name="cabinet" />` | `/archive` |
-| `AST-13` | 沙漏铜版题饰 | `<Etching name="hourglass" />` | `/wander` |
-| `AST-14` | 星图迷失彗星铜版题饰 | `<Etching name="comet" />` | `/not-found`（404 异常页）、`/_forbidden`（403 异常页） |
-| `AST-R1`–`R6` | 6 枚特活储备题饰（`reserve-*`） | `<Etching name="reserve-*" />` | `/events/[slug]` 与 `/home` 特活封面（经 `05` `events.emblem_asset_key` 枚举下拉选配） |
-| `AST-15` | 空间平面案内图（`1px` SVG） | `<SiteFloorplan />` | `/about` |
-| `AST-16` | 黄历曲尺框与索书卡框（`1px` SVG） | `<AlmanacFrame />`、`<CallSlipCard />` | `/wander` |
-| `AST-17` | 盲猜揭晓贝塞尔连线（`1px` SVG） | `<GuessLinkBoard />` | `/events/[slug]`（盲猜类特活交互面板，二期插拔） |
-| `AST-18` | 危机合约叙事方阵与曲线尺（`1px` SVG） | `<ContractMatrix />` | `/events/[slug]`（危机合约/转生类特活构筑面板） |
-| `AST-19` | 大航海海图语汇文学地图底图（`1px` SVG） | `<LiteraryMapCanvas />` | `/events/[slug]`（文学地图特活，二期插拔）、`/lore/[universe]`（世界观地理轴，二期插拔） |
-| `AST-20` | 世界观弦月预告纹章（`1px` SVG） | `<LoreCrescentTeaser />` | `/_lore-teaser`（世界观灰测态非白名单预告扉页） |
-| `AST-21` | 提问箱邮票齿孔线框（`1px` SVG） | `<AskboxStampCard />` | `/events/[slug]`（创作谈提问箱区）、`/authors/[slug]`（个人提问箱） |
-| `AST-22` | 古典尾花集（`❧` / `⁂` / `〇〇〇` 内联 SVG） | `<Fleuron />` | `/works/[slug]`、`/reading/[slug]/[chapter]`、`/lore/[universe]/[entrySlug]`（章节分隔） |
-| `AST-23` | `lucide-react` 方头尖角图标封装 | `<Icon />`（`square / miter`，`1x: 1.5 / 2x: 1.25`） | **仅限内书功能区**：沉浸阅读眉栏、`/desk/*` 书桌编辑器工具栏、`/inbox`（**外刊层报头与列表严禁使用图标**） |
-| `AST-24` | 预烘 `256×256` 无缝 AVIF 纸纤维灰度瓦片 | 内书画布背景类 `.ps-washi-frame` | `/works/[slug]`、`/reading/[slug]/[chapter]`、`/authors/[slug]`、`/lore/*`、`/desk/*`、`/inbox` |
-| `AST-25` | 动态 OG「迷你排印封面」模板 | `/api/og` Node 运行时渲染器 | 全站页面 `og:image`（`/`、`/home`、`/works/[slug]`、`/events/[slug]`、`/authors/[slug]` 等） |
-
-### R6 布局稳定性、沉浸阅读报头、四仪式动效与跨浏览器兼容（D26、D41、D45、D66）
-
-- **零跳动结构锁、路由组隔离与全站锚点防遮挡**：全局声明 `html { scrollbar-gutter: stable; }`；通过 Next.js App Router `(prologue)`、`(editorial)` 与 `(book)` 三个独立布局组隔离门廊、外刊与内书壳层占位高度（页面生命周期内文档流占位永不改变，跨页点击导航与滚读收起全程 **`CLS <= 0.01`**）；全站锚点目标按当前壳层变量声明动态 **`scroll-margin-top: calc(var(--shell-total-h) + 12px)`**（外刊 `104px`、键鼠桌面内书 `110px`、触控平板内书 `120px`、移动端单栏内书 `60px`），防止章节目录、脚注回跳与评议段号锚被固定报头遮挡（D56、D57）；所有图片、`<Etching />` 与 SVG 显式声明宽高或 `aspect-ratio`。
-- **沉浸阅读报头、外刊报头减负与触控精度分流壳层（D45、D57、D63）**：
-  - **外刊层 `app/(editorial)`**：`28px` 刊期状态眉栏 + `64px` 主报头（`92px`）全程固定常驻。`28px` 眉栏左置当期焦点活动直达链（休赛期印创社纪年与馆藏总篇数）、右收纳低频 `[ 漫游 ] · [ 昼/夜 ]`；`64px` 主报头左置 `BrandMark`（点击默认回 `/home` 季刊首页，移除主频道冗余「首页」文字；页脚奥付保留 `[ 返扉页 ]` 回 `/`），桌面 `≥ 1024px` 中部舒朗排印 5–6 个主频道、右侧仅留高频 `[ 检索 ⌘K ] · [ 信箱 ] · [ 书桌 ]`（严禁挂图标）；`< 1024px` 平板与移动端外刊页主栏自动将频道与低频工具收折入右侧纯排印 `[ 目录 ]` 纸面抽屉（主栏仅留 `BrandMark · [ ⌘K ] · [ 目录 ]`，热区 `≥ 44×44px`）。
-  - **沉浸内书页 `app/(book)`**（`/works/[slug]`、`/reading/[slug]/[chapter]`、`/lore/[universe]/[entrySlug]`）：
-    - **桌面与平板端（`≥ 640px`，按输入精度分流）**：顶部阅读眉栏切换为实色不透明 **`.ps-system-ui` 护眼阅读控制条**（`top: 0; z-index: 102`，背景 `var(--bg-washi-frame)` 防透字，底沿紧贴 `1px --ws-accent` 进度线），其高度由 `@media (pointer: fine)` 设为 **`34px`**（文档流占位 `34px + 64px = 98px`），由 `@media (pointer: coarse)`（覆盖 iPad 与触控平板）设为 **`44px`**（原生满足 `44×44px` 无障碍触控热区，文档流占位 `44px + 64px = 108px`）；左侧：`[← 返回]` + 篇/章/词条微标；右侧：`[标准纸本]`、登录成员 `[气泡/共读模式]`、`[防剧透锁]`、`[A-/A+]`、`[昼/夜]`，`64px` 主报头紧随其下（`z-index: 101`）。
-    - **移动端（`< 640px`，单栏沉浸报头合并）**：首屏直接合并为 **`48px` 单栏 `.ps-system-ui` 沉浸报头**（文档流占位仅 `48px`，较旧双栏壳释放 `60px` 首屏正文空间；所有触控热区 `≥ 44×44px`），栏内仅保留 **`[← 返回]` · 单行截断篇/章名 · `[标准纸本]` · `[⋯ 工具与导航]`**（`< 400px` 极窄视口自动简写为 `[←]` 与 `[纸本]` 并保留完整 `aria-label`），气泡/共读模式、防剧透锁、`[A-/A+]`、昼/夜切换及全站频道导航统一收进 `[⋯]` 底部抽屉。
-  - **滚动上收行为**：向下滚动超过一屏（`100vh`）后，仅通过 `transform` 平滑收起（不改变文档流占位，零 CLS）：
-    - **键鼠桌面端（`≥ 1024px` 且 `pointer: fine`）**：`64px` 主报头执行 `transform` 完全退至视口外隐藏，**`34px` `.ps-system-ui` 实色阅读眉栏（`z-index: 102`）与 `1px` 进度线常驻视口顶端**，确保「切换标准纸本视图」防篡改逃生钮始终可见可点（满足 `04` 安全门禁）；
-    - **移动与触控平板端（`< 640px` 或 `pointer: coarse`）**：顶栏整组平滑上收隐藏，视口顶端留 `1px` `--ws-accent` 阅读进度线；**彻底废除“轻触视口顶端恢复”**（防止误触发 iOS Safari 系统状态栏一键回顶手势），改为**向上回滑 `≥ 48px` 或轻触底边安全区**即可滑出恢复报头；同时收起态下于底边安全区上方保留可触控的极简 `.ps-system-ui` **`[标准纸本]` 常驻逃生角标**（满足 `04` 防篡改安全门禁）。
-    - **强制展开守卫**：任一 `[popover]` 弹层、阅读工具抽屉或共读便笺处于打开态时暂停自动上收；键盘 `Tab` 焦点进入报头内任意控件时立即强制完整展开。
-- **动效纪律：静默为底 + 四个仪式时刻（3 项事件单次仪式 ①–③ + 1 项门廊过渡仪式 ④，D41、D66）**：
-  - **日常动效**：仅允许 `180ms` 路由纸面淡入过渡与 `120ms` 悬停 `2px` 位移，统一缓动曲线 `cubic-bezier(0.2, 0, 0, 1)`。
-  - **仪式 ① 盖印（`320ms`）**：作品确认入围、词条晋升正典、作者本人首次成功交稿回执时，印章自 `scale(1.08)` 落定至 `1`，不透明度 `0 → 1` 且墨色由浅渗深。
-  - **仪式 ② 揭面（`480ms`，多篇错峰 `40ms`）**：阵营对决或阶段隐名揭晓时，覆盖真实笔名的墨条以 `clip-path` 自左向右退墨显影。
-  - **仪式 ③ 翻牌（每位 `240ms`）**：阵营总分入账时，`tabular-nums` 等宽数字从个位到高位依次错峰滚动落定。
-  - **仪式 ④ 飞鸟归位（`360ms–380ms`，D66）**：仅在用户从门廊扉页 `/` 主动点击双分支按钮进入 `/home` 或 `/wander` 时触发。优先借助 Next.js 16.4 / React 19.3 官方 `<ViewTransition name="ps-brand-seal">` / `<ViewTransition name="ps-brand-wordmark">` + `<Link transitionTypes={['bird-return']}>`（若走原生 `document.startViewTransition()` 包装器，必须以 `Promise + useLayoutEffect(pathname)` 桥接 `router.push()` 异步渲染、预热 `router.prefetch('/home')` 并严禁同页隐藏 DOM 持有同名 `view-transition-name`），对应目标页报头左上角 `24px` 飞鸟印与字标；触发后门廊副题、按钮与底部微标 `180ms` 淡出，品牌印记与字标在 `360ms–380ms cubic-bezier(0.2, 0, 0, 1)` 平滑缩放位移归位至报头，目标页内容轻柔浮现（不走 `localStorage` 单次限制；不支持 View Transitions 或 `prefers-reduced-motion: reduce` 时瞬时静默切换）。
-  - **归档静默边界与单次记忆**：前三项事件仪式（①–③）仅在**当期新事件窗口**触发（本人首次交稿即时回执、处于 `talk` 结算期或揭面/加冕后 `7` 天内的活跃页面、以及用户在 `archived` 页面主动点击 `[单机试玩揭晓]` 时），并按业务对象 ID 记入 `localStorage` 确保同一对象只播放一次、刷新不重播；历年 `archived` 历史档案默认直接静默渲染终态。仪式 ④「飞鸟归位」每次从 `/` 主动点击双分支入站均可触发。
-  - **无障碍与禁令**：`prefers-reduced-motion: reduce` 开启时全部动效降为瞬时显示终态；除上述清单外，**严禁视差滚动、滚动触发入场动画、长时闪烁框与骨架屏流光**。
-- **视图过渡与 `<Activity>` 状态清理（对齐 `next@16.4.5+` / `react@19.3+`，D26、D66）**：全站日常 `180ms` 路由纸面淡入与门廊「飞鸟归位」过渡**统一优先采用 Next.js 16.4 / React 19.3 原生 `<ViewTransition>`**（降级包装器仅在不支持环境或必须手动桥接时以 `Promise + useLayoutEffect(pathname)` 包裹 `document.startViewTransition()`，严禁同页隐藏 DOM 持有同名 `view-transition-name`），参与过渡标题声明 `width: fit-content`；针对 Next.js 16 `cacheComponents` 通过 React `<Activity mode="hidden">` 保留已离开 DOM 的机制，在路由变更与 `Activity` 隐藏清理 Hook 中显式调用 `hidePopover()` 收起残留浮层，并将焦点程序化移交至新视图主标题（`tabindex="-1"`）。
-- **点击型弹层 `[popover="auto"]` 与 CSS Anchor Positioning**：使用 `position-area: block-end span-inline-end` 与 `position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline`；**必须将 `[popover] { inset: auto; margin: 0; }` 包裹在 `@supports (position-area: block-end)` 内**，不支持浏览器降级为贴边或底部轻抽屉；触发按钮仅用 `popovertarget`，禁止附带 `aria-haspopup` 或 `role="menu"`。
-- **基线兼容悬停预览卡**：双链词条与评议引述预览采用 `aria-describedby="preview-id"` + 悬停/焦点滞留 `150ms` 弹出的 `role="tooltip"` 浮层（`Esc` 关闭且不夺焦点），优先 `@supports (position-area: block-end)` 锚定，降级为视口钳制的 `position: fixed` 偏移。
-
-### R7 品牌标识规范 `<BrandMark />`（D38）
-
-以现有 `apps/web/public/apple-touch-icon.png`（实心圆内阴刻飞鸟）为唯一图形蓝本，**原「断墨朱砂圆印」与汉印方印方案作废**：
-
-1. **单路径矢量重绘（`brand-mark.svg`）**：完整保留原稿飞鸟展翼姿态与圆内负空间比例，清除位图外圈灰边与锯齿，输出纯单路径 SVG 并通过 `currentColor` 着色。**负形铁律**：无论昼夜，墨印必须保持「实心圆面 + 镂空阴刻飞鸟」的负形关系——夜间墨印以米白 `--ink-primary`（`#ECE6D9`）填充实心圆面、飞鸟镂空透出深色底纸，**严禁反转为空心圆环 + 实心鸟**。
-2. **全局报头双件组合**：左侧固定 **`24px`** 飞鸟圆印（对齐 R0 品牌印章 `24px/32px/48px` 物理硬锁），间隔 `½ --lh`（`space-h`），右侧横排字标「破晓 PowlShaw」——中文「破晓」用源流明体精调字距，西文「PowlShaw」用 `Newsreader` 小型大写（`font-variant-caps: all-small-caps; letter-spacing: 0.06em`）。
-3. **`<BrandMark variant="ink | vermilion" />` 用色纪律**：
-   - `ink`（`--ink-primary`）：全局报头日常态（鼠标悬停时 **`120ms`** 微转朱砂 `--accent-vermilion`，对齐 D41 日常交互时长基准）、`404` / `403` 异常页；
-   - `vermilion`（`--accent-vermilion`）：文末出版奥付（`32px`）、动态 OG 分享图角印（`48px`）、合订本扉页、盖印仪式。
-4. **多端衍生资产规格（`AST-02`）**：
-   - `favicon.svg`：内嵌 `@media (prefers-color-scheme: dark)` 自动切换暖黑/米白实心圆印，确保 `16×16px` 下飞鸟翼尖清晰可辨；
-   - `favicon.ico`：打包 `16 / 32 / 48` 多尺寸兜底；
-   - `apple-touch-icon.png`：`180×180px`，外围留出 `10%`（`18px`）`#FAF8F4` 清润和纸安全边；
-   - OG 角印（`48px`）与奥付印（`32px`）：四周强制保留 `½ --lh` 净空安全区。
-
-### R8 控件语言：排印式控件 + arictia 双线框 + 星日/弦月（D40 降为默认）
-
-#### R8.1 三级控件层级
-
-| 层级 | 形态 | 用途 |
-| --- | --- | --- |
-| 主操作 | 直角 `1px` 墨框排印按钮 + 左缀 `4px` 朱砂微方印 | 每页至多一个 |
-| 次操作 | `[ 文字链 ]`（方括号包裹，无边框） | 常态操作 |
-| 危险操作 | `[ ✕ 删除 ]`，朱砂墨文字，无实心底 | 二次确认后触发 |
-
-**明确禁止**（Layer 1 默认，非 Layer 0）：`rounded-full` 胶囊、`rounded-xl/2xl` 大圆角、大红实心白字 CTA、彩色圆点首字头像、Emoji。原因不是「丑」，而是与全站排印骨相冲突；若某 zone 确需，须登记。
-
-#### R8.2 `ArictiaButton` 双线框原语（1:1 复刻 `arictia.github.io`）
-
-| 属性 | 值 |
-| --- | --- |
-| `--offset` | `10px` |
-| `--border-size` | `2px` |
-| `padding` | `.5em 1em` |
-| `box-shadow` | `inset 0 0 0 var(--border-size) currentcolor` |
-| `letter-spacing` | `.25em` |
-| `text-transform` | `uppercase` |
-| `transition` | `background .8s ease` |
-| hover | `background: rgba(100,0,0,0.03)` |
-
-双框结构：
-
-- `__horizontal`（上下两条横线延伸）：hover 时 `transform: scaleX(0)`，`transition: transform .8s ease`。
-- `__vertical`（左右两条竖线延伸）：hover 时 `transform: scaleY(0)`。
-- 两者叠加形成「十字交错外框」，hover 时向中心收拢合围。
-
-**用途**：空房间 `✥ 抽取 / ✥ 打乱房间 / ✥ 布置房间`；评议 `✥ 进入评议`；扉页双分支入口。
-
-**可访问性**：`.8s` 收拢动画必须服从 `prefers-reduced-motion`（降级为直接切换背景）；焦点环用 `2px solid var(--ink-primary)` + `2px offset`，不得依赖颜色变化。
-
-#### R8.3 昼夜切换：星日 / 弦月
-
-- 12 芒双环星日：`viewBox="0 0 512 512"`，`fill="currentColor"`，`16×16`。
-- 弦月：同尺寸，`15×15`。
-- 纯图标、无边框、无文字；`hover` 时 `color` 转 `--accent-vermilion-ink`。
-- 必带 `aria-label="切换到夜间"` / `"切换到日间"`；`aria-pressed` 反映当前状态。
-- 触控热区补足至 `44×44px`（图标本身 `16px`，靠透明 padding）。
-
-#### R8.4 统一焦点环
-
-全站焦点环统一为 `outline: 2px solid var(--ink-primary); outline-offset: 2px`。夜间改用 `--ink-primary`（`#E6EAF0`）。禁止 `outline: none` 且不提供替代视觉。
-
-
-### R9 高密度可视化「制图师图法」（D44）
-
-面向 `05` 文学地图、沙盒场景树、盲猜贝塞尔连线板、阵营 BP 展板及 `06`/`07` 矩阵的高密度图表规范：
-
-| 构成要素 | 制图规则 |
-| --- | --- |
-| **线条层级** | 仅用 `1px` / `0.5px` 墨线（**`0.5px` SVG 细墨线严格限定于 `@media (min-resolution: 2dppx)` 高分屏启用，`1x` 标准屏统一回退为 `1px` + `opacity: 0.65`**，避免发虚或亚像素截断）；三档语义线型：实线 = 确定主关系，虚线 `stroke-dasharray="4 3"` = 推测/待定连线，点线 `1 2` = 跨文本引述 |
-| **低饱和面积色** | 允许使用，但须同时满足：① 强调色平涂不透明度 `≤ 12%`；② 同一视图最多出现 `2` 个色相；③ 严禁线性/径向渐变与投影；④ 面积色仅表达阵营或地理区域归属，**绝不编码数值大小** |
-| **无障碍纹理层** | 打印模式或开启色弱辅助时，面积归属区可一键叠印或切换为 `45°` 斜线与稀疏网点底纹 |
-| **数值与密集标签** | 数值固定 `JetBrains Mono` + `tabular-nums`；字号 **`≤ 12px`** 的密集节点标签禁用宋体（防细横画糊连），改用 `--font-ui`（`system-ui` `500` 字重、`letter-spacing: 0.01em`），`13.6px` 及以上恢复思源宋体 |
-| **文学地图底图** | `AST-19` 采用大航海时代海图的等高线、海岸排线与经纬网语汇（与 18–19 世纪博物铜版题饰同族），地标名用源流明体 |
-| **悬停与选中态** | 仅通过线宽加粗（`1px → 2px`）与墨色加深表达，严禁悬停放大节点改变几何布局 |
-
-## 5. 数据
-
-本模块不拥有数据库表。尺度、昼夜令牌、赛道色与特活色库以 CSS 变量形式定义于 `apps/web/src/app/tokens.css`；`font-coverage-report.json` 与 `apps/web/assets/CREDITS.md` 为构建期与仓库台账文件。
-
-## 6. 权限、缓存与 SEO
-
-- `/fonts/*`、`/etchings/*` 与 `/textures/*` 为全网公开只读静态资源，响应头统一注入 `Cache-Control: public, max-age=31536000, immutable`（`01`）。
-- 作品内部 `--ws-*` 覆盖规则由 `04` CSS 沙盒编译输出，严禁修改 `:root` 全局令牌或污染 `.ps-system-ui` 护眼阅读眉栏。
-
-## 7. 边界情况
-
-1. **生僻字缺失**：`GenRyuMin` 与 `Source Han Serif SC` 未收录的罕见古字/自造字由系统衬线回退渲染，`font-coverage-report.json` 输出缺字清单。
-2. **关闭 JavaScript 时的主题、报头与弹层**：SSR 输出 `<html>` 不写死 `data-theme="light"`，由 `:root` 昼间默认与 `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }` 原生响应系统暗色，报头保持展开态不隐藏，原生 `[popover="auto"]` 无需 JS 即可开合基础面板。
-3. **密集铜版画在小尺寸或低分屏糊连发虚**：`etching-process.mjs` 基于 `etchings.manifest.json` 先执行高辨识度局部特写裁切，并在目标 `3 --lh`（约 `98px`）高度、`1x` 标准屏下强制校验相邻线条最小净线距 `≥ 1.5px` 且最细线宽 `≥ 0.75dppx`，不达标直接阻断构建（D58）。
-
-## 8. 验收标准
-
-- [ ] CI `culori` 对比度与色差脚本全量校验暖昼、暖墨夜（含叠印瓦片最深纹像素后的层间差 `washi ↔ book ≥ 1.20:1`、`--border-control` 实算最低 `3.13:1` / `3.41:1` 非文本对比度、夜间 `--accent-vermilion` `#E07B70 ≥ 5.0:1`）、4 种赛道形色符、6 组特活双令牌色库（图形核 `--ev-accent` 与文本墨 `--ev-accent-ink ≥ 5.5:1`）及交互状态派生色表（`--sel-bg ≥ 9.20:1`、`--hl-bg ≥ 8.04:1`）零违规；双阵营预设互补对（`canglv_jiangzi`、`jiangzi_tenghuang`）通过与有色实心主赛道（`● / ■`）OKLab `ΔE ≥ 0.07`、双色自身正常 `ΔE ≥ 0.14` 及 Protan/Deutan 色弱模拟 `ΔE ≥ 0.06` 门禁；危险操作使用 `--ink-primary` `[ ✕ ... ]`、表单错误使用 `--accent-vermilion-ink` `！`、成功提示无绿色。
-- [ ] `build-fonts.mjs` 成功产出 WOFF2 分片（全站统一 `font-display: swap`）、扩展全角标点后的三套 `PS-CJK-Punct-*` 标点子集（单文件 `< 15 KB`）、`og-display-subset.ttf` 与 `font-coverage-report.json`；`--font-ui` 为零网络请求的纯系统栈（不含 `Inter`）；抽样 50 篇历史稿确认 `:lang(zh)` 下 `“”—…·` 及 `，。、；：？！《》「」『』（）【】` 全部落入 `PS-CJK-Punct` 且连续标点正确触发 `chws`/`halt` 挤压，`:lang(zh)` 正文超链接声明 `text-decoration-skip-ink: none`；P1「视觉定调样张」全部 9 项新增签收块经主创实机签收（D29、D58–D65）。
-- [ ] `/etchings/*.svg`（10 核心 + 6 储备共 16 枚）单枚体积均 `≤ 20 KB` 且通过 `1x` 屏 `3 --lh` 目标高度下最小净线距 `≥ 1.5px` 门禁；代码库题饰零 `filter: invert`、全站零 `feTurbulence` 且**零 AI 生成图片残留**；`apps/web/assets/CREDITS.md` 完整记录全部 16 枚题饰（含东亚博物图谱 `AST-06/08/10` 及 `≥ 3` 枚东亚储备题饰）的原图谱书名、图版号、局部裁切说明与公版依据；`<Icon />` 覆写方头尖角（`square / miter`）且外刊层报头与列表零图标渲染；`<Fleuron />` 三款（`❧ / ⁂ / 〇〇〇`）均为内联 SVG。
-- [ ] `favicon.svg` 在 `16×16px` 昼夜模式下飞鸟翼尖清晰可辨且保持实心圆阴刻负形；报头墨印固定 `24px`、悬停 `120ms` 微转朱砂；`apple-touch-icon.png` 外围安全边 `≥ 10%`。
-- [ ] Playwright 在 `sm / md / lg / xl` 四断点实测跨路由跳转及内书层滚动报头上收/展开前后 `CLS <= 0.01`：**在 `1280px` 宽桌面视口下连点 `[A+]` 将正文字号放大至 `21px`，断言 `scrollWidth <= clientWidth`（三栏 `13.5rem + 720px [含 1.5rem 自适应书口] + 15.5rem` 完整展开且零水平溢出）**；`[A-]` 最小档（`14px`）下旁注计算字号 `≥ 12.5px`；首页桌面端排印封面满足 `min-height: clamp(420px, 62vh, 640px)` 且在 `640px / 768px / 1024px` 下休赛期 3 位馆藏数与右上 `clamp(96px, 12vw, 160px)` 题饰零重叠；`< 1024px` 外刊页主报头正确收折为 `[ 目录 ]` 纸面抽屉；`< 640px` 移动端内书首屏合并为 `48px` 单栏沉浸报头且 `[标准纸本]` 逃生角标常驻可达。
-- [ ] Firefox / Safari / Chrome 三端核验：弹层、便笺与预览卡不卡死在 `(0, 0)`；开启 `prefers-reduced-motion: reduce` 后四项仪式动效（含 `/` → `/home`「飞鸟归位」）与黑幕显影均为瞬时终态，且访问 `archived` 历史活动页时零自动仪式动画触发；点击 `[A-/A+]` 仅驱动内书 `--book-font-size` 并使局部副标题/旁注等比缩放。
-- [ ] 外刊长卷在 `lg/xl` 正确呈现「3+9 非对称骨架」与三级线制（`ControlStrip` 紧接刊头时无双 `2px` 叠线，`WorkIndexRow` 长表 `1px solid color-mix(in oklab, var(--border-hair) 55%, transparent)` 或统一 SVG `stroke-dasharray="1 2"` 细线、`≤ 8` 行短表无线，零封面图、零圆角卡片阴影）；`<TrackGlyph />` 与 `<FactionGlyph />` 均为整像素对齐内联 SVG（`○` 描边 `1.5px`）；正文 `ProseFigure` 在「夜 · 灯下墨纸」下**仅对 `data-bright`（或 `data-dim`）图片应用 `brightness(0.88) contrast(0.95)`**，暗图保持原貌，`data-paperize` 线稿昼夜正确纸色化。
-
-## 9. 相对 V4 / V5.5 的变更
-
-1. **确立当代东亚独立文学季刊北极星与统一尺度（D31、D35）**：新增 R0 尺度与双轨网格体系（`1em` 栅格、`1.92em` 行距基线、1.25 字阶、外刊 12 栏、内书 `40em` 版心与统一三栏令牌）。
-2. **同源暖昼/暖墨夜、形色双编码与特活色库（D32、D33、D39）**：夜间升级为「夜 · 灯下墨纸」，昼间墨色同步微暖化并统一暖灰细线；赛道改为 `TrackGlyph` 形色双编码；新增 6 色特活传统色库 `--ev-accent`。
-3. **中式标点归位与旁注斜体搭配（D34）**：新增 `PS-CJK-Punct` 标点子集解决西文引号窄缩问题，`--font-marginalia` 西文定向搭配 `Newsreader Italic`；D29 升级为完整「视觉定调样张」关卡。
-4. **飞鸟品牌印、矢量化博物题饰与预烘纸纹（D36、D37、D38、D42）**：基于现有阴刻飞鸟图标重绘 `BrandMark`（废除断墨圆印与汉印）；10 枚题饰收束为 18–19 世纪博物/天文铜版并改为 `potrace` 矢量掩膜（废除 `filter: invert`）；内书外框纸纹改为预烘无缝 AVIF 瓦片（废除实时 `feTurbulence`）。
-5. **排印控件、制图师图法、沉浸报头与克制三仪式（D40、D41、D44、D45）**：新增 R8 直角排印控件与 `IndexTab`（全规格废除「胶囊」）、R9 制图师图法、内书 `28px` 阅读眉栏就地合并与滚动上收，以及受当期窗口约束的盖印/揭面/翻牌三仪式。
-6. **V5.6 无障碍对比度、字体子集表校验、资产全挂载与锚点防遮挡（D56）**：
-   - 新增 `--border-control` 作为文本输入框默认底线，明确 `--border-hair` 仅作装饰分隔线；移动端沉浸眉栏与 `IndexTab` 补足 `min-height: 44px` 触控热区；
-   - `build-fonts.mjs` 增加 `pyftsubset` 保留 `halt/vhal/chws/kern` 表显式校验，限制首屏 `<link rel="preload">` 数量；
-   - 补齐全部 25 项资产的「资产-页面/组件挂载表」并固化零 AI 生成图红线构建核验；全站锚点统一声明 `scroll-margin-top: 104px`。
-
-### 相对 V5.6 的变更（V5.7 修订要点）
-
-1. **三栏工作台断点上调与退化规则（P0-1）**：内书三栏（`14em + 40em + 16em = 70em`）完整展开断点上调至 `xl`（`≥ 1280px`）；显式补齐 `md/lg`（`640px–1279px`）左侧目录自动收折为侧滑抽屉规则，始终保护中央 `40em` 书页版心不溢出不挤压。
-2. **移动端阅读眉栏重构与防 iOS 手势冲突（P0-2）**：`< 640px` 移动端沉浸阅读眉栏高度改为 `44px`（原生满足触控热区，消除 `::after` 溢出遮挡主报头）；控件收拢为 `[← 返回]`、`[标准纸本]`、`[阅读工具]` 三主控；废除“轻触视口顶端恢复”，改为上滑 `≥ 48px` 或轻触底边安全区唤出，并保证 `[标准纸本]` 逃生入口常驻可达。
-3. **索书卡移动端自适应高度与跨文档对齐（P0-3、P1-1）**：解除 `< 640px` 移动端 `/wander` 索书卡 `aspect-ratio: 7/4` 硬锁，改为 `min-height: 240px; height: auto;`；在 `§R1.2` 显式声明 `--track-fantasy`、`--track-scifi`、`--track-out-of-comp`、`--track-special`，`§R5.3` 路由参数统一为 `include_track`；`§3.1` 补列 `/register`、`/reset-password` 与 `/archive/print` 纯打印层。
-4. **字体工程与标点挤压修复（P1-2）**：全站 WebFont 统一 `font-display: swap`；首屏 `<link rel="preload">` 配额扩至 3 个（纳入 `< 15 KB` 的 `PS-CJK-Punct-Body-400.woff2`）；`PS-CJK-Punct-*` 扩展抽取中文全角标点 `，。、；：？！《》「」『』（）【】` 确保同文件触发 `chws`/`halt` 挤压；明确 `[A-/A+]` 仅驱动内书 `--book-font-size` 且内书局部副标题/旁注改用 `em` 等比缩放。
-5. **正文插图暗色排印、色值边界与路径清理（P1-3）**：新增 `ProseFigure` 正文受控内嵌插图规范（`40em` 对齐、图注 `0.8em`、「夜 · 灯下墨纸」高亮度白底图 `filter: brightness(0.88) contrast(0.95)`）；修正 `--border-control` 实算最低对比度为 `3.15:1`（昼）/ `3.28:1`（夜）；明文要求 `NEW`/`UPD` 与 `< 24px` 朱砂文字强制使用 `--accent-vermilion-ink`、禁止 `--ev-accent` 实心背景平涂；桌面端浮页加 `1px solid var(--border-hair)` 墨框、`WorkIndexRow` 悬停加左侧 `2px` 竖标并收紧长列表宽至 `960px–1040px` 加年度/届次细线分组；`0.5px` SVG 墨线限定 `@media (min-resolution: 2dppx)`（`1x` 回退 `1px` + `opacity: 0.65`）；将 `§R7` 本机绝对路径替换为仓库相对路径 `apps/web/public/apple-touch-icon.png`。
-
-### 相对 V5.7 的变更（V5.8 视觉终审修订要点）
-
-1. **三栏侧轨 `rem` 解耦杜绝 `[A+]` 水平溢出（P0-1，D35、D57）**：将 `--col-nav` 改为固定 `13.5rem (216px)`、`--col-aside` 改为固定 `15.5rem (248px)`，中央版心设为 `--measure-book: clamp(32em, 40em, 720px)`，在保持 `xl (≥ 1280px)` 展开三栏的前提下彻底消除 `[A+]` 放大至 `19px/21px` 时的视口溢出。
-2. **触控精度分流与移动端内书 `48px` 单栏沉浸壳（P1-1，D45、D57）**：改用 `@media (pointer: coarse)`（`44px`）与 `(pointer: fine)`（`34px`）覆盖 iPad 触控平板；`< 640px` 移动端内书路由通过 `(book)` 布局组合并为 `48px` 单栏沉浸报头，释放 `60px` 首屏空间。
-3. **纸层分离度、控件边线、夜间朱砂与 `--ev-accent-ink` 校准（P1-2，D32、D39、D57）**：校准 `--bg-washi-frame`（`#E9E4D8 / #080705`）、`--bg-book-page` 夜间值（`#1F1D18`）与 `--bg-subtle`（`#EEE9DD / #29261F`）使浮页层间对比度达 `1.24:1 / 1.20:1`；同步校准 `--border-control`（`#857F73 / #7E776B ≥ 3.13:1`）、`--accent-vermilion` 夜间值 `#E07B70`（`5.20:1`）、`--accent-vermilion-ink`（`#8C1D16 / #F0A297` AAA）及 `--track-out-of-comp`（`#69645C / #999184`）；将特活色拆分为 `--ev-accent` 与 `--ev-accent-ink`（`≥ 5.5:1`）。
-4. **窄屏行距、旁注下限、跨端 `--font-ui` 与反线框疲劳组件（P1-3、P2-1，D57）**：移动端行距收紧为 `1.78em`、旁注字号设 `max(12.5px, 0.8em)`、封面大数字改 `clamp(88px, 14vw, 176px)`、显式声明跨平台 `--font-ui` 无衬线栈；新增 `WorkIndexRow` 双层变体 `compact-2line`、`ControlStrip`（`2px` 顶墨线 + `--bg-subtle` 底纹）并将 `06` 评议左目录轨扩至 3 栏 `240px`。
-
-### 相对 V5.8 的变更（V5.9 视觉、美术与版式终审修订要点）
-
-1. **东亚博物题饰谱系、特写扩尺与 6 枚储备库（D58）**：来源扩充至西方出版的东亚题材铜版/石版博物图谱（替换 `AST-06/08/10`）；常规题饰升至 `3 --lh`（`98px`）、首页封面题饰放宽至 `clamp(96px, 12vw, 160px)`，`etching-process.mjs` 新增局部特写裁切与 `1x` 屏最小净线距 `≥ 1.5px` 硬门禁，单枚体积上限放宽至 `≤ 20 KB`；新增 `AST-R1`–`R6` 6 枚特活储备题饰同登 `CREDITS.md`。
-2. **阵营色差实算门禁、危险操作去朱砂与交互状态派生色表（D59）**：双阵营默认对改为 `canglv_jiangzi`（`▲ 苍绿 vs ▼ 绛紫`）、备选 `jiangzi_tenghuang`，移除撞色旧对并纳入 CI OKLab `ΔE` 与 Protan/Deutan 色弱门禁；危险操作改为 `--ink-primary` `[ ✕ ... ]`、表单错误独占 `！` + `--accent-vermilion-ink`；新增 `§R1.4` 选中、引述/检索高亮、黑幕、禁用、`✓` 主墨成功、「正在取卷……」加载态与中文 `skip-ink: none` 超链接派生色表。
-3. **响应式 SVG 形符、方头线刻图标与古典东亚尾花（D60）**：形符改为整像素对齐内联 SVG（`round(nearest, clamp(6px, 0.42em, 9px), 1px)`，`○` 描边 `1.5px`）；`<Icon />` 覆写 `square / miter`（`1x: 1.5 / 2x: 1.25`）且仅限内书功能区（外刊零图标）；`<Fleuron />` 第三款改为 `〇〇〇` 内联 SVG。
-4. **纸纹三档签收、纯系统 `--font-ui` 与插图智能暗色/纸色化（D61）**：纸纹改为 `--washi-grain-opacity` 三档实机签收；`--font-ui` 移除未自托管 `Inter`；`ProseFigure` 对接 `media_assets.is_bright` 仅对亮图夜间降亮，新增 `data-paperize` 线稿昼夜纸色化；统一清除「暮墨夜」旧称并校准报头墨印 `24px` 与 `120ms` 悬停时长。
-5. **全站 3+9 非对称季刊骨架、三级线制、报头减负与内书开本/扉页律（D62–D65）**：外刊长卷建立「左 3 栏眉题轨 + 右 9 栏内容轨」非对称骨架、统一不对称刊头带与 `2px / 1px / 1px dotted`（短表无线）三级线制及首屏单一视觉重心铁律；外刊 `28px + 64px` 报头分层减负并在 `< 1024px` 收折为 `[ 目录 ]` 纸面抽屉；内书补齐天头 `3 --lh`、地脚 `4 --lh`、自适应书口留白（保 `1280px` `[A+] 21px` 零溢出）、`BookTitleBlock` 左对齐错落扉页头与缩进文楷 `blockquote`；升级 D29 样张 9 项签收清单。
-
-### 相对 V5.9 的变更（V5.10 / V5.10.1 门廊扉页与工程收口要点）
-
-1. **门廊布局组、`GateFrameButton` 与仪式 ④「飞鸟归位」（D66）**：新增 `app/(prologue)` 独立布局组（方案 A 清润和纸 `--bg-editorial` 零纸纹）；在 `§R8` 增设门廊专属 `GateFrameButton`（`0px` 直角 `1px` 双线交错套框 + 悬停 `220ms` 收拢对齐）；在 `§R6` 增设仪式 ④「飞鸟归位」并与日常 `180ms` 路由淡入统一升级为 Next.js 16.4 / React 19.3 `<ViewTransition>` + `<Link transitionTypes={['bird-return']}>`（含 `Promise + useLayoutEffect` 异步桥接降级与同名 DOM 排重）；`Colophon` 补齐 `[ 返扉页 ]` 回 `/` 链接，封面题饰挂载路径对齐 `/home`。
-2. **样式与布局工程基线收口（V5.10.1）**：`§R0` 间距刻度改用 Tailwind CSS v4 `@theme inline` + `--spacing-*` 命名空间，在 `tokens.css` 补全 `--shell-total-h`（分流 `92px/98px/108px/48px`）；`WorkIndexRow` 行间改用半透明实线或 SVG 细点线消除跨端 `1px dotted` 差异；移动端 `< 400px` 报头补齐 `[←]`、`[纸本]` 极窄简写规则。
+| **一级主操作（单屏唯一分区主色）** | `ArictiaButton` 十字线框，着色严格取所在分区 4% 印色：主站/评议/共读取**朱砂（昼 `#9E2A22` / 夜 `#F09F95`）**、讨论室取**青瓷绿（昼 `#2B665B` / 夜 `#82C2B5`）**、空房间取**素铅银灰（昼 `#4F545C` / 夜 `#AEB6C2`）**。严禁使用实心红底/蓝底大按钮。 | 扉页双门、执笔评议、空房间抽取、共读报名 |
+| **二级次操作** | 同款 `ArictiaButton` 降阶至主墨 `--ink-primary` / 次墨 `--ink-secondary`，或 `1px solid var(--border-control)` 细框平钮 / 纯文字底划线链接 | 空房间 `打乱房间` / `布置房间`、讨论室发帖、切换视图 |
+| **三级文字微动作与破坏性操作** | 无框文字（`--ink-muted` 或 `--ink-secondary`），悬停显底线；删除/下架/退出平时呈弱墨，仅在二次确认弹窗显朱砂警告 | 移出标本、退出登录、软删附言、取消钉住 |
+| **昼夜与四案素纸切换** | 复刻 `arictia.github.io` `#theme-switcher` 12 芒双环星日 / 弦月纯矢量 SVG（`hover: scale(1.08)`、`0.4s` 转分区印色）；点击展开纯白纸笺 Popover 面板（含昼/夜切换 + 4 套素纸选项，桌面每项交互目标尺寸 `>= 24×24px`，移动端抽屉内升为 `>= 44×44px` 触控条） | 全站顶栏右侧、扉页右上角 |
+| **索引签 `IndexTab` & 文本输入框** | 索引签直角无框，选中加 `2px` 分区印色底线（移动端透明热区 `>= 44px`）；输入框透明底 + `1px solid var(--border-control)` 底线，聚焦加粗为 `2px`；全站统一 `:focus-visible` `2px` 焦点环 | 个人主页五签、评议双态、表单输入 |
+
+---
+
+## 6. 核心共享组件与铜版资产管线
+
+- **`BrandMark`**：沿用单路径阴刻飞鸟圆印 `brand-mark.svg`（实心圆 + 阴刻飞鸟负形，昼夜不反转）+「破晓 PowlShaw」横排字标，顶栏点击回 `/home`，页脚 `Colophon` 保留 `[ 返扉页 ]` 回 `/`。
+- **`CycleWheel`（桌面 `>= 1024px` 正赛/活动左轴吸顶循环转轮）与 `EditionStrip`（`< 1024px` 窄屏横向选届条）**：桌面端 `CycleWheel` 硬锁竖排 `flex-direction: column` + `position: sticky; top: calc(var(--shell-total-h) + 2rem)`，7 阶无遮挡循环窗口（`[-2, -1, 0, +1, +2, +3, +4]`），最新届与首届循环接缝处落 `1px dashed var(--border-hair)` 缝标，焦点节点恒定不动（`<nav><ol>` 列表 `<Link>` + `aria-current="page"` + `↑/↓` 键切换）；`< 1024px` 切换为独立横向可滚动组件 `EditionStrip`（`>= 44px` 触控热区）。
+- **`WorkIndexRow`**：纯排印无封面行，悬停浮现轻纸晕与左微标；支持第 1–9 届 `<TrackGlyph />`（`● ■ ○ ◆` 整像素内联 SVG）与第 10 届起 `'literary'` 无硬分类（行尾可附作者自拟风物轻签 `motif_tag`）。
+- **`ProseFigure`**：正文受控插图；入库经 `sharp` 计算 `media_assets.is_bright`，夜间仅对 `data-bright` 亮图柔化 `brightness(0.88) contrast(0.95)`，支持作者勾选 `data-paperize` 线稿昼夜纸色化。
+- **`Icon`（单色细线图标纪律与 `lucide-react` 强制封装）**：严格禁止彩色系统 Emoji 图标（如彩色锁形、火焰、图钉等）；功能区图标（私密抽屉 `12×12` 锁符、阅读眉栏、书桌工具栏）统一使用 `1.25px–1.5px` 单色矢量线描 SVG（`currentColor`、方头尖角 `square/miter`）；**业务组件严禁直接裸引 `lucide-react` 图标**（因其默认 `2px` 圆头 `round` 违背规格），必须经 `<Icon />` 包装组件统一强制覆写 `strokeWidth={1.35}`、`strokeLinecap="square"`、`strokeLinejoin="miter"`。
+- **`EmptyState`（`refactoring-ui §8.4` 零数据空态原语）**：统一采用居中虚线细框 + 克制宋体说明 + 最多 1 个引导动作，空态下强制隐藏无效筛选与排序条。
+- **单色博物铜版题饰管线与零 AI 生成图红线**：延续 `etching-process.mjs`（`sharp` 局部特写裁切 → `potrace` 矢量化 → `SVGO <= 20 KB` → `<Etching />` `mask-image + currentColor`，禁 `filter: invert`）与 `CREDITS.md` 公版台账（Met CC0 / BHL / Old Book Illustrations，严禁 AI 生成位图混入仓库）；空房间单色线描铜版图库由 `site_settings['wander.etching_pool']` 动态扩展，不写死枚数上限。
+- **三仪式动效与 `<ViewTransition>`**：保留盖印（`320ms`）、揭面（`480ms`）与扉页「飞鸟归位」（`360–380ms`，优先 Next.js 16.4 / React 19.3 官方 `<ViewTransition>` + `<Link transitionTypes={['bird-return']}>`，降级以 `Promise + useLayoutEffect(pathname)` 桥接且严禁隐藏 DOM 持有同名 `view-transition-name`；原「翻牌 `240ms/位`」随 D73 延后）；`prefers-reduced-motion: reduce` 下全部瞬时呈现。
+
+---
+
+## 7. 验收标准
+
+- [ ] CI `culori` 脚本自动验算 4 套素纸（`washi / porcelain / dawn / gallery`）× 昼夜两态 × 3 大分区印色（朱砂/三阶窑红、青瓷绿、素铅银灰）全部组合，正文与文本强调色 `>= 4.5:1`、展示大字/状态图形与 `--border-control` `>= 3.0:1`（`#9E3E37` 未出现于任何输入框/控件边界或选中/激活状态图形）；全仓样式与源码扫描确认零 `color-mix(in oklch, ...)`、零 `font-weight: 800`、零裸引 `lucide-react`、零孤立 `768px` 断点与零系统彩色 Emoji 图标。
+- [ ] 全站中文小号标签核验通过：无任何中文字符以 `< 12px` 或 `--font-mono` 渲染，`<= 13px` 中文辅助标签全部使用 `--font-ui 500`，`ArictiaButton` 为 `14px` 衬线 `500` + `:focus-visible` `2px` 外焦点环；`build-fonts.mjs` 产物包含 `"Noto Serif SC"` / `GenRyuMin` / `LXGW WenKai Screen` / `Newsreader` / `JetBrains Mono` 与 `PS-CJK-Punct-*`（`halt/vhal/chws/kern` 表完整），首屏 `<link rel="preload">` 严格 `<= 3` 枚。
+- [ ] 切换 4 套素纸（`data-paper`）与昼夜模式（`data-theme`，首次默认跟随 `prefers-color-scheme`）在关闭 JS 与开启 JS 刷新时均无白屏闪烁（FOUC），在 `/home`、`/powlshaw`、`/reviews`、`/wander`、`/salon`、`/lab` 间跳转时大底色温零跳变、`CLS <= 0.01`。
+- [ ] Playwright 验证 `390px` 移动端、`1024px` 桌面端与 `1440px` 宽屏下 `58px` 顶栏（昼夜/素纸 Popover 目标 `>= 24×24px`、`个人ID▾` 超 8 字省略零换行）、移动纸面抽屉、`48px` 内书单栏沉浸报头（`sticky + transform` 上收与动态 `scroll-margin-top` 精准）、`--measure-book` 在 `390px` 零水平溢出、点格子与触控按钮 `>= 44×44px` 热区、键盘焦点环及 `prefers-reduced-motion: reduce` 全部达标；`zone-tokens.ts` 构建断言拦截 5 色区以外的未登记令牌覆盖。

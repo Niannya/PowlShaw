@@ -1,3 +1,4 @@
+import { CHAPTER_NOTE_PARAGRAPH_INDEX } from "../constants.ts";
 import { extractVisibleText } from "./word-count.ts";
 
 export interface TextAnchor {
@@ -12,8 +13,20 @@ export interface TextAnchor {
 type Location = { paragraphIndex: number; start: number; end: number };
 export type TextAnchorResult =
   | (Location & { status: "exact" | "context" | "fuzzy" })
+  | { status: "chapter_note" }
   | { status: "orphaned" | "ambiguous_orphaned" | "removed" }
   | { status: "snapshot"; exact: string };
+
+export function isChapterNoteAnchor(
+  anchor: Pick<TextAnchor, "paragraphIndex" | "start" | "end" | "exact">,
+): boolean {
+  return (
+    anchor.paragraphIndex === CHAPTER_NOTE_PARAGRAPH_INDEX &&
+    anchor.start === 0 &&
+    anchor.end === 0 &&
+    anchor.exact.trim() === ""
+  );
+}
 
 type Candidate = Location & { score: number };
 
@@ -200,6 +213,9 @@ export function rebindTextAnchor(
   mode: "bubble" | "review" = "bubble",
 ): TextAnchorResult {
   if (paragraphs === null) return { status: mode === "review" ? "removed" : "orphaned" };
+  if (mode === "bubble" && isChapterNoteAnchor(anchor)) {
+    return { status: "chapter_note" };
+  }
   const text = paragraphs.map((paragraph) =>
     collapseWhitespace(extractVisibleText(paragraph, "anchor")),
   );

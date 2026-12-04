@@ -4,13 +4,22 @@ export type AskboxScopeType = "event_talk" | "author_room";
 export type AskboxStatus =
   "pending_private" | "answered_held" | "answered_public" | "archived_hidden" | "reported";
 
-/** reviews — actor identity is represented only by the event-scoped judge. */
+/**
+ * `reviews` (`06 §5.1`, `D71`, `D72`):
+ * - `judge_id` is nullable for free-alias reviews unbound to any public judge/author profile;
+ * - `judge_display_name` is the always-present public display name;
+ * - `reviewer_user_id` is strictly internal (edit/delete auth, rate limit, silent anti-self-vote,
+ *   and single-vote-per-account enforcement via `uniq_reviews_submission_vote`) and MUST NEVER be
+ *   serialized into any public/member DTO, HTML, `.xlsx`, or sovereign backup.
+ */
 export interface ReviewRow {
   id: string;
   event_id: string;
   track_id: string;
   submission_id: string | null;
-  judge_id: string;
+  judge_id: string | null;
+  judge_display_name: string;
+  reviewer_user_id: string | null;
   body_markdown: string;
   body_html: string;
   pass_vote: ReviewPassVote | null;

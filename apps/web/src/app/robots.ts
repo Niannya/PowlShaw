@@ -14,7 +14,10 @@ function resolveSiteOrigin(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL;
   if (raw) {
     try {
-      return new URL(raw).origin;
+      const url = new URL(raw);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        return url.origin;
+      }
     } catch {
       // Fall back to canonical placeholder origin when unconfigured locally.
     }
@@ -29,7 +32,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/", "/desk/", "/inbox", "/_forbidden", "/_lore-teaser"],
+        disallow: ["/api/", "/desk/", "/inbox", "/_forbidden"],
       },
       {
         userAgent: [...AI_TRAINING_USER_AGENTS],

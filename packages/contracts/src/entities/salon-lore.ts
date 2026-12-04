@@ -1,16 +1,24 @@
-/** Storage rows from 08 §5. JSON stored as TEXT remains serialized here. */
+/** Storage rows from 08 §5 (2 active salon tables + 4 D73 dormant lore tables). */
+export type SalonChannel = "notes" | "threads";
+export type LegacySalonPrefixTag = "漫谈" | "手账" | "摘句" | "提案";
+
 export interface SalonPostRow {
   id: string;
   user_id: string;
   author_id: string | null;
   display_name: string;
-  prefix_tag: "漫谈" | "手账" | "摘句" | "提案";
+  /** V6 channel discriminator (`'notes'` micro-stream vs `'threads'` cataloged discussion, `08 §5`). */
+  channel: SalonChannel;
+  /** Retained nullable for historical migration & proposal compatibility; no longer forced on V6 forms. */
+  prefix_tag: LegacySalonPrefixTag | null;
   proposal_status: "open" | "adopted" | "archived" | null;
   title: string | null;
   body_markdown: string;
   body_html: string;
   source_work_id: string | null;
   source_ref_json: string | null;
+  /** V6 serialized `string[]` of server-verified referenced `work_id`s (`08 §5`, `D72`). */
+  referenced_work_ids_json: string;
   visibility: "public" | "members_only";
   is_pinned: 0 | 1;
   is_collapsed: 0 | 1;
@@ -32,6 +40,7 @@ export interface SalonReplyRow {
   created_at: string;
 }
 
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface LoreUniverseRow {
   id: string;
   slug: string;
@@ -45,6 +54,7 @@ export interface LoreUniverseRow {
   created_at: string;
 }
 
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface LoreEntryRow {
   id: string;
   universe_id: string;
@@ -64,6 +74,7 @@ export interface LoreEntryRow {
   created_at: string;
 }
 
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface LoreRevisionRow {
   id: string;
   entry_id: string;
@@ -82,6 +93,7 @@ export interface LoreRevisionRow {
   created_at: string;
 }
 
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface WorkLoreLinkRow {
   id: string;
   entry_id: string;

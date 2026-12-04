@@ -8,7 +8,10 @@ const requiredAppShells = ["server/app/index.html", "server/app/_not-found.html"
 const optionalPageShells = ["server/pages/404.html", "server/pages/500.html"];
 
 export const THEME_INIT_SCRIPT =
-  '(function(){try{var s=localStorage.getItem("ps-theme");var t=s==="light"||s==="dark"?s:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var d=document.documentElement;d.setAttribute("data-theme",t);d.style.colorScheme=t;var m=document.querySelector(\'meta[name="color-scheme"]\');if(m)m.setAttribute("content",t)}catch(e){}})();';
+  '(function(){try{var s=localStorage.getItem("ps-theme");var t=s==="light"||s==="dark"?s:window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";var p=localStorage.getItem("ps-paper");var paper=p==="washi"||p==="porcelain"||p==="dawn"||p==="gallery"?p:"washi";var d=document.documentElement;d.setAttribute("data-theme",t);d.setAttribute("data-paper",paper);d.style.colorScheme=t;var m=document.querySelector(\'meta[name="color-scheme"]\');if(m)m.setAttribute("content",t)}catch(e){}})();';
+
+export const PROLOGUE_EPIGRAPH_INIT_SCRIPT =
+  '(function(){try{var el=document.getElementById("ps-epigraph");var src=document.getElementById("ps-epigraph-pool");if(!el||!src)return;var pool=JSON.parse(src.textContent||"[]");if(!Array.isArray(pool)||pool.length<2)return;var i=Math.floor(Math.random()*pool.length);var line=pool[i];if(typeof line!=="string")return;el.setAttribute("data-epigraph-index",String(i));var lead="哦，对了，";var leadEl=document.getElementById("ps-epigraph-lead");var bodyEl=document.getElementById("ps-epigraph-body");if(leadEl&&bodyEl){if(line.indexOf(lead)===0){leadEl.textContent=lead;bodyEl.textContent=line.slice(lead.length)}else{leadEl.textContent="";bodyEl.textContent=line}}else{el.textContent=line}}catch(e){}})();';
 
 async function readOptional(path) {
   try {
@@ -77,14 +80,19 @@ function scriptPolicy(policy, hashes) {
 }
 
 // Only the data-only Turbopack bootstrap, Next Flight payloads, and the deterministic
-// RootLayout theme FOUC-prevention script emitted for static shells are trusted.
+// RootLayout theme/paper & prologue epigraph pre-paint scripts emitted for static shells are trusted.
 const turbopack =
   /^\(globalThis\["TURBOPACK"\] \|\| \(globalThis\["TURBOPACK"\] = \[\]\)\)\.push\(\{"otherChunks":\[(?:"static\/chunks\/[a-zA-Z0-9_.~-]+\.js"(?:,"static\/chunks\/[a-zA-Z0-9_.~-]+\.js")*)?\],"runtimeModuleIds":\[(?:(?:0|[1-9]\d*)(?:,(?:0|[1-9]\d*))*)?\]\}\);$/;
 const flight =
   /^(?:\(self\.__next_f=self\.__next_f\|\|\[\]\)\.push\(\[0\]\);?|self\.__next_f\.push\(\[(?:[13],"(?:[^"\\]|\\.)*"|2,null)\]\);?)+$/;
 
 function isAuthorizedInlineScript(script) {
-  return script === THEME_INIT_SCRIPT || flight.test(script) || turbopack.test(script);
+  return (
+    script === THEME_INIT_SCRIPT ||
+    script === PROLOGUE_EPIGRAPH_INIT_SCRIPT ||
+    flight.test(script) ||
+    turbopack.test(script)
+  );
 }
 
 function matchesShellRoutes(route, pattern) {

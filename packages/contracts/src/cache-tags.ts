@@ -1,3 +1,9 @@
+/**
+ * Authoritative V6.0 `cacheTag` & `cacheLife` registry (`01 §4 R6`, `D70`, `D73`).
+ * - Replaced `archive` with `search-facets`;
+ * - Added `reviews-index`, `salon:notes`, `salon:threads`, and `lab`;
+ * - Removed `lore:*` per `D73` (`deferred/lab-deferred.md`).
+ */
 const fixedLife = Object.freeze({
   prologue: "hours",
   "site-copy": "days",
@@ -9,11 +15,15 @@ const fixedLife = Object.freeze({
   "site-copy:errors": "days",
   home: "minutes",
   about: "days",
-  archive: "minutes",
+  "search-facets": "minutes",
   wander: "hours",
   feed: "minutes",
   "events-index": "hours",
+  "reviews-index": "minutes",
   salon: "minutes",
+  "salon:notes": "minutes",
+  "salon:threads": "minutes",
+  lab: "days",
   "legacy-redirects": "days",
 } as const);
 
@@ -23,7 +33,6 @@ const scopedLife = Object.freeze({
   event: "minutes",
   reviews: "minutes",
   reading: "hours",
-  lore: "hours",
 } as const);
 
 export const SITE_COPY_NAMESPACES = [
@@ -35,6 +44,7 @@ export const SITE_COPY_NAMESPACES = [
   "errors",
 ] as const;
 export type SiteCopyNamespace = (typeof SITE_COPY_NAMESPACES)[number];
+export type SalonCacheChannel = "notes" | "threads";
 type ScopedKey = keyof typeof scopedLife;
 export type CacheTag = keyof typeof fixedLife | `${ScopedKey}:${string}`;
 export type CacheLife = "minutes" | "hours" | "days";
@@ -68,24 +78,32 @@ export const cacheTag = Object.freeze({
   prologue: () => "prologue" as const,
   siteCopy: (namespace?: SiteCopyNamespace): "site-copy" | `site-copy:${SiteCopyNamespace}` => {
     if (namespace === undefined) return "site-copy";
-    if (!SITE_COPY_NAMESPACES.includes(namespace))
+    if (!SITE_COPY_NAMESPACES.includes(namespace)) {
       throw new TypeError("Invalid site-copy namespace");
+    }
     return `site-copy:${namespace}`;
   },
   home: () => "home" as const,
   about: () => "about" as const,
-  archive: () => "archive" as const,
+  searchFacets: () => "search-facets" as const,
   wander: () => "wander" as const,
   feed: () => "feed" as const,
   eventsIndex: () => "events-index" as const,
-  salon: () => "salon" as const,
+  reviewsIndex: () => "reviews-index" as const,
+  salon: (channel?: SalonCacheChannel): "salon" | `salon:${SalonCacheChannel}` => {
+    if (channel === undefined) return "salon";
+    if (channel !== "notes" && channel !== "threads") {
+      throw new TypeError("Invalid salon cache channel");
+    }
+    return `salon:${channel}`;
+  },
+  lab: () => "lab" as const,
   legacyRedirects: () => "legacy-redirects" as const,
   work: scope("work"),
   author: scope("author"),
   event: scope("event"),
   reviews: scope("reviews"),
   reading: scope("reading"),
-  lore: scope("lore"),
 });
 
 export const CACHE_TAGS = cacheTag;

@@ -1,7 +1,7 @@
 # 02 视觉设计系统、字体工程与共享组件（V6.0）
 
 > 状态：终审定稿待实施 ｜ 取代：`../v5/02-design-system.md`（V5.10.1）
-> 阶段：P1 ｜ 依赖：`00` §1.4、`01` ｜ 关联决策：D08、D11、D19、D20、D26、D29、D33–D38、D41、D56、D61、D66–D74
+> 阶段：P1 ｜ 依赖：`00` §1.4、`01` ｜ 关联决策：D08、D11、D19、D20、D26、D29、D33–D38、D41、D56、D61、D66–D75
 
 ---
 
@@ -38,7 +38,7 @@
 
 ### 2.2 Tailwind CSS v4 `@theme inline`、自定义断点与基础尺度令牌
 
-Tailwind v4 **必须**通过 **`@theme inline`** 映射 `--spacing-*` 与语义色彩别名，并显式锁定 **`640px / 1024px / 1280px` 三档断点**（移除默认 `md: 768px`，严禁全仓出现孤立 `768px` 断点或用普通 `@theme` 在 `:root` 静态求值冻结暗色覆写）：
+Tailwind v4 **必须**通过 **`@theme inline`** 映射 `--spacing-*` 与语义色彩别名，并显式锁定 **`640px / 1024px / 1280px` 三档断点**（移除默认 `md: 768px`，严禁全仓出现孤立 `768px` 断点、严禁业务代码写出静默失效的 `/\b(?:max-)?md:/` 类名前缀〔由 `verify-tokens-contrast.mjs` 静态拦截〕，且严禁用普通 `@theme` 在 `:root` 静态求值冻结暗色覆写）：
 
 ```css
 @theme inline {
@@ -117,10 +117,11 @@ Tailwind v4 **必须**通过 **`@theme inline`** 映射 `--spacing-*` 与语义�
 
 ### 3.3 柔和状态派生色（个人主页点格子、选区、高亮与黑幕）
 
-- **点格子阅读墙与共读进度矩阵（废除突兀纯黑砖）**：
-  - **已读（`done`）**：淡水墨轻晕（昼 `rgba(27,26,24,0.075)` + `1px solid rgba(27,26,24,0.24)` + 主墨数字；夜 `rgba(235,230,221,0.12)` + `rgba(235,230,221,0.28)`）；
-  - **在读（`reading`）**：微朱砂透晕（昼 `rgba(178,52,44,0.09)` + `1px solid #B2342C` + `#9E2A22` 数字；夜 `rgba(204,98,88,0.18)` + `#F09F95`）；
-  - **想读（`want`）**：素白透明底 + `1px solid var(--border-hair)` + 弱墨数字。
+- **点格子阅读墙、圆滴气泡与纸晕状态派生令牌（统一收口于 `tokens.css` 并经 `culori` alpha 合成校验，严禁组件现场裸写 `rgba`）**：
+  - **已读（`done`）**：`--surface-mark-done` / `--border-mark-done` 淡水墨轻晕 + 主墨数字（昼等效 `color-mix(in oklab, var(--ink-primary) 8%, var(--bg-sheet))` + `24%` 细墨边；夜 `12%` + `32%` 细墨边，确保合成边界对比度达标）；
+  - **在读（`reading`）**：`--surface-mark-reading` 微朱砂透晕 + `1px solid` 分区状态色（昼 `#B2342C` + `#9E2A22` 数字；夜 `#CC6258` 边框 + `#F09F95` 数字）；
+  - **想读（`want`）**：素白透明底 + `1px solid var(--border-control)`（或显式满足文本可读的细框）+ 弱墨数字；
+  - **段末圆滴气泡（`--surface-bubble-drop`）与按钮悬浮纸晕（`--halo-accent`）**：全部在 `tokens.css` 集中定义，由 `verify-tokens-contrast.mjs` 将半透明色与 4 套素纸昼/夜书页底色做 alpha 合成后校验前景/非文本边界对比度，彻底杜绝夜间暗底叠加半透明色后静默跌破 WCAG 1.4.11 `3.0:1`。
 - **其余交互派生色**：文本选区 `--sel-bg: color-mix(in oklab, var(--zone-accent) 14%, transparent)`；引述与检索命中高亮 `--hl-bg: color-mix(in oklab, #8C6200 18%, transparent)`（夜 `#DDB052 20%`）；黑幕 `.ps-block-heimu` 主墨遮盖、激活转 `--bg-whisper`；禁用态文字 `--ink-muted` + `1px dashed var(--border-control)`（禁全局 `opacity < 1` 糊字）；校验错误用全角 `！` + 朱砂文本墨、成功用 `✓` + 主墨；延迟 `400ms` 纯排印加载态 `「正在取卷……」`；`:lang(zh)` 正文超链接声明 `text-decoration-skip-ink: none`。
 
 ---
@@ -198,13 +199,13 @@ Tailwind v4 **必须**通过 **`@theme inline`** 映射 `--spacing-*` 与语义�
 - **`Icon`（单色细线图标纪律与 `lucide-react` 强制封装）**：严格禁止彩色系统 Emoji 图标（如彩色锁形、火焰、图钉等）；功能区图标（私密抽屉 `12×12` 锁符、阅读眉栏、书桌工具栏）统一使用 `1.25px–1.5px` 单色矢量线描 SVG（`currentColor`、方头尖角 `square/miter`）；**业务组件严禁直接裸引 `lucide-react` 图标**（因其默认 `2px` 圆头 `round` 违背规格），必须经 `<Icon />` 包装组件统一强制覆写 `strokeWidth={1.35}`、`strokeLinecap="square"`、`strokeLinejoin="miter"`。
 - **`EmptyState`（`refactoring-ui §8.4` 零数据空态原语）**：统一采用居中虚线细框 + 克制宋体说明 + 最多 1 个引导动作，空态下强制隐藏无效筛选与排序条。
 - **单色博物铜版题饰管线与零 AI 生成图红线**：延续 `etching-process.mjs`（`sharp` 局部特写裁切 → `potrace` 矢量化 → `SVGO <= 20 KB` → `<Etching />` `mask-image + currentColor`，禁 `filter: invert`）与 `CREDITS.md` 公版台账（Met CC0 / BHL / Old Book Illustrations，严禁 AI 生成位图混入仓库）；空房间单色线描铜版图库由 `site_settings['wander.etching_pool']` 动态扩展，不写死枚数上限。
-- **三仪式动效与 `<ViewTransition>`**：保留盖印（`320ms`）、揭面（`480ms`）与扉页「飞鸟归位」（`360–380ms`，优先 Next.js 16.4 / React 19.3 官方 `<ViewTransition>` + `<Link transitionTypes={['bird-return']}>`，降级以 `Promise + useLayoutEffect(pathname)` 桥接且严禁隐藏 DOM 持有同名 `view-transition-name`；原「翻牌 `240ms/位`」随 D73 延后）；`prefers-reduced-motion: reduce` 下全部瞬时呈现。
+- **三仪式动效、`<ViewTransition>`、单例悬停预览卡与三大高危组件样张先行（`D75`）**：保留盖印（`320ms`）、揭面（`480ms`）与扉页「飞鸟归位」（`360–380ms`，优先 Next.js 16.4 / React 19.3 官方 `<ViewTransition>` + `<Link transitionTypes={['bird-return']}>`，降级以 `Promise + useLayoutEffect(pathname)` 桥接且严禁隐藏 DOM 持有同名 `view-transition-name`；原「翻牌 `240ms/位`」随 D73 延后）；首页封面巨数 `10` 至正赛左轴 `CycleWheel` 焦点 `10` 允许在**桌面 `>= 1024px` 且非 `prefers-reduced-motion`** 下条件挂载同名 `view-transition-name` 实现平滑归位——**硬性约束**：① 源端与目标端共享节点均必须位于同步静态壳层，严禁包裹在未决挂起的 `<Suspense>` 内部（防与 fallback 骨架错配导致 morph 失效）；② 共享文本节点须声明 `width: fit-content` 防宽高比拉伸变形，且知悉浏览器后退不携带 `transitionTypes` 时的默认回退；③ 过渡 `finished` 后必须显式将无障碍焦点路由至目标页主标题（`tabindex="-1"`）防焦点悬空；④ 窄屏卸载 `CycleWheel` 时零隐藏 DOM，样张验收出现重影即静默降级直切。`06`/`08` 桌面单层悬停作品预览卡统一采用**全局单例浮层**（`@supports` CSS Anchor Positioning 渐进增强 + 视口边缘翻转，绑定 `aria-describedby` 且严禁悬停/聚焦时移走当前键盘焦点，遵守 WCAG 3.2.1）。`prefers-reduced-motion: reduce` 下全部瞬时呈现。三大高危前端组件（`CycleWheel`+`EditionStrip`、`SilkLayer` 纯文档流 `<svg>` 缓存相对坐标 + `ResizeObserver` `120ms` 防抖、空房间 Canvas 2D 竖排 CJK 标点渲染）均须在 P1-UI 定调样张页先行隔离打样验收。
 
 ---
 
 ## 7. 验收标准
 
-- [ ] CI `culori` 脚本自动验算 4 套素纸（`washi / porcelain / dawn / gallery`）× 昼夜两态 × 3 大分区印色（朱砂/三阶窑红、青瓷绿、素铅银灰）全部组合，正文与文本强调色 `>= 4.5:1`、展示大字/状态图形与 `--border-control` `>= 3.0:1`（`#9E3E37` 未出现于任何输入框/控件边界或选中/激活状态图形）；全仓样式与源码扫描确认零 `color-mix(in oklch, ...)`、零 `font-weight: 800`、零裸引 `lucide-react`、零孤立 `768px` 断点与零系统彩色 Emoji 图标。
+- [ ] CI `culori` 脚本自动验算 4 套素纸（`washi / porcelain / dawn / gallery`）× 昼夜两态 × 3 大分区印色（朱砂/三阶窑红、青瓷绿、素铅银灰）**及全部半透明状态令牌 alpha 合成后**的对比度，正文与文本强调色 `>= 4.5:1`、展示大字/状态图形与 `--border-control` `>= 3.0:1`；源码静态扫描强制校验 `#9E3E37` 仅现于静态装饰变量/未激活背景丝，严禁出现于任何输入框/控件边框或选中/激活态样式声明，且确认全仓零 `color-mix(in oklch, ...)`、零 `font-weight: 800`、零裸引 `lucide-react`、零孤立 `768px` 断点、**零 `/\b(?:max-)?md:/` 失效断点前缀**与零系统彩色 Emoji 图标。
 - [ ] 全站中文小号标签核验通过：无任何中文字符以 `< 12px` 或 `--font-mono` 渲染，`<= 13px` 中文辅助标签全部使用 `--font-ui 500`，`ArictiaButton` 为 `14px` 衬线 `500` + `:focus-visible` `2px` 外焦点环；`build-fonts.mjs` 产物包含 `"Noto Serif SC"` / `GenRyuMin` / `LXGW WenKai Screen` / `Newsreader` / `JetBrains Mono` 与 `PS-CJK-Punct-*`（`halt/vhal/chws/kern` 表完整），首屏 `<link rel="preload">` 严格 `<= 3` 枚。
 - [ ] 切换 4 套素纸（`data-paper`）与昼夜模式（`data-theme`，首次默认跟随 `prefers-color-scheme`）在关闭 JS 与开启 JS 刷新时均无白屏闪烁（FOUC），在 `/home`、`/powlshaw`、`/reviews`、`/wander`、`/salon`、`/lab` 间跳转时大底色温零跳变、`CLS <= 0.01`。
 - [ ] Playwright 验证 `390px` 移动端、`1024px` 桌面端与 `1440px` 宽屏下 `58px` 顶栏（昼夜/素纸 Popover 目标 `>= 24×24px`、`个人ID▾` 超 8 字省略零换行）、移动纸面抽屉、`48px` 内书单栏沉浸报头（`sticky + transform` 上收与动态 `scroll-margin-top` 精准）、`--measure-book` 在 `390px` 零水平溢出、点格子与触控按钮 `>= 44×44px` 热区、键盘焦点环及 `prefers-reduced-motion: reduce` 全部达标；`zone-tokens.ts` 构建断言拦截 5 色区以外的未登记令牌覆盖。

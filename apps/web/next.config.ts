@@ -27,7 +27,7 @@ const productionHttps =
     Boolean(httpsOrigin(process.env.NEXT_PUBLIC_SITE_URL)));
 const csp = [
   "default-src 'self'",
-  // The production build finalizes these headers with hashes of the emitted Flight scripts.
+  // The production build finalizes these headers with hashes of the emitted Flight & authorized inline scripts.
   process.env.NODE_ENV === "development"
     ? "script-src 'self' 'unsafe-inline'"
     : "script-src 'self'",
@@ -36,7 +36,8 @@ const csp = [
   "font-src 'self'",
   ["connect-src 'self'", r2Origin].filter(Boolean).join(" "),
   "worker-src 'self' blob:",
-  "media-src 'none'",
+  // V6 (`01 §3.1`, `D20`): allow self-hosted or R2 prologue hidden audio stream.
+  ["media-src 'self'", r2Origin].filter(Boolean).join(" "),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -67,7 +68,7 @@ const config: NextConfig = {
             : []),
         ],
       },
-      ...["fonts", "etchings", "textures"].map((directory) => ({
+      ...["fonts", "etchings", "textures", "audio"].map((directory) => ({
         source: "/" + directory + "/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       })),

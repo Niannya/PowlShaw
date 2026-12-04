@@ -1,4 +1,5 @@
-// Table objects (including the FTS virtual table), not SQLite-generated shadow tables.
+// All 50 table objects (including the FTS5 virtual table), not SQLite-generated shadow tables.
+// Eight tables remain dormant in schema for zero-migration future activation (`D73`, `deferred/lab-deferred.md`).
 export const TABLE_NAMES = Object.freeze([
   "users",
   "sessions",
@@ -53,3 +54,34 @@ export const TABLE_NAMES = Object.freeze([
 ] as const);
 
 export type TableName = (typeof TABLE_NAMES)[number];
+
+/**
+ * Eight schema-preserved dormant tables under V6.0 (`01 §4 R3`, `D73`, `deferred/lab-deferred.md`).
+ * V6.0 application code has zero read/write entrypoints against these tables.
+ */
+export const DORMANT_TABLE_NAMES = Object.freeze([
+  "event_participations",
+  "rule_snapshots",
+  "event_match_groups",
+  "event_match_votes",
+  "lore_universes",
+  "lore_entries",
+  "lore_revisions",
+  "work_lore_links",
+] as const satisfies readonly TableName[]);
+
+export type DormantTableName = (typeof DORMANT_TABLE_NAMES)[number];
+
+const dormantTableSet: ReadonlySet<string> = new Set<string>(DORMANT_TABLE_NAMES);
+
+export const ACTIVE_TABLE_NAMES = Object.freeze(
+  TABLE_NAMES.filter(
+    (name): name is Exclude<TableName, DormantTableName> => !dormantTableSet.has(name),
+  ),
+);
+
+export type ActiveTableName = (typeof ACTIVE_TABLE_NAMES)[number];
+
+export function isDormantTableName(name: string): name is DormantTableName {
+  return dormantTableSet.has(name);
+}

@@ -13,11 +13,12 @@ function seededRandom(seed: number | string): () => number {
   };
 }
 
-function permute<T>(items: readonly T[], seed: number | string, singleCycle: boolean): T[] {
+/** Return a deterministic Fisher–Yates shuffle without mutating the supplied bag (`09 §3 R1`). */
+export function shuffle<T>(items: readonly T[], seed: number | string): T[] {
   const result = [...items];
   const random = seededRandom(seed);
   for (let index = result.length - 1; index > 0; index--) {
-    const possibilities = singleCycle ? index : index + 1;
+    const possibilities = index + 1;
     // Rejection sampling avoids modulo bias when the choice count does not divide 2^32.
     const limit = 0x100000000 - (0x100000000 % possibilities);
     let draw: number;
@@ -27,17 +28,4 @@ function permute<T>(items: readonly T[], seed: number | string, singleCycle: boo
     [result[index], result[other]] = [result[other]!, result[index]!];
   }
   return result;
-}
-
-/** Return a Fisher–Yates shuffle without mutating the supplied bag. */
-export function shuffle<T>(items: readonly T[], seed: number | string): T[] {
-  return permute(items, seed, false);
-}
-
-/** A seeded Sattolo cycle: each participant receives a distinct, non-self target. */
-export function derangementBlindDraw<T>(items: readonly T[], seed: number | string): T[] {
-  if (items.length === 1 || new Set(items).size !== items.length) {
-    throw new RangeError("Blind draw requires zero or at least two distinct participants");
-  }
-  return permute(items, seed, true);
 }

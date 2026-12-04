@@ -9,10 +9,41 @@ import {
 
 export { COPY_OVERRIDE_KEYS, isCopyOverrideKey, MAX_COPY_OVERRIDE_LENGTH, type CopyOverrideKey };
 
-export const LORE_MODES = ["hidden", "teaser_gray_test", "public_open"] as const;
-export type LoreMode = (typeof LORE_MODES)[number];
-export const MIGRATION_PHASES = ["works", "reviews", "events"] as const;
+/** V6.0 active migration phases (`10 §1`, `D73` removed `"events"`). */
+export const MIGRATION_PHASES = ["works", "reviews"] as const;
 export type MigrationPhase = (typeof MIGRATION_PHASES)[number];
+
+/** Safe non-traversing identifier for etching assets (no `.` / `..` segments). */
+export const SAFE_ETCHING_ID_REGEX = /^[a-z0-9](?:[a-z0-9_-]{0,62}[a-z0-9])?$/;
+
+/** Safe non-traversing `/etchings/.../*.svg` public asset path (forbids `..`, `//`, and external origins). */
+export const SAFE_ETCHING_ASSET_PATH_REGEX =
+  /^\/etchings\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.svg$/;
+
+/** Safe non-traversing prologue audio asset key (`audio/...` or `/audio/...`, no `..`, `//`, or schemes). */
+export const SAFE_PROLOGUE_AUDIO_KEY_REGEX =
+  /^\/?audio\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)*\.(?:mp3|ogg|opus|m4a|wav)$/i;
+
+export const prologueAudioAssetKeySchema = z
+  .string()
+  .min(1)
+  .max(256)
+  .regex(
+    SAFE_PROLOGUE_AUDIO_KEY_REGEX,
+    "Audio asset key must be a safe non-traversing audio/<file>.(mp3|ogg|opus|m4a|wav) path",
+  )
+  .nullable();
+
+/**
+ * Dynamic monochrome line-etching pool item for `/wander` Empty Room (`01 §5.1`, `09 §2.3`).
+ */
+export const wanderEtchingPoolItemSchema = z.object({
+  id: z.string().min(1).max(64).regex(SAFE_ETCHING_ID_REGEX),
+  assetPath: z.string().min(1).max(256).regex(SAFE_ETCHING_ASSET_PATH_REGEX),
+  caption: z.string().max(120).optional(),
+  weight: z.number().positive().max(100).optional(),
+});
+export type WanderEtchingPoolItem = z.output<typeof wanderEtchingPoolItemSchema>;
 
 export type CopyOverridesMap = Partial<Readonly<Record<CopyOverrideKey, string>>>;
 
@@ -32,16 +63,21 @@ export const copyOverridesSchema = z.custom<CopyOverridesMap>((value) => {
   return true;
 }, "Invalid site.copy_overrides map: keys must match CopyOverrideKey whitelist and values must be 1..500 chars");
 
+/**
+ * Authoritative V6.0 `site_settings` registry (`01 §5.1`, `D73`).
+ * - Removed `lore.mode` (dormant per `D73`) and `wander.almanac_seed` (replaced by Empty Room);
+ * - Added `prologue.audio_asset_key` and `wander.etching_pool`.
+ */
 export const siteSettingSchemas = Object.freeze({
-  "lore.mode": z.enum(LORE_MODES),
   "home.featured_event_id": z.string().min(1).nullable(),
   "cache.pending_tags": z.array(z.custom<CacheTag>(isCacheTag, "Unregistered cache tag")),
   "clock.excluded_work_ids": z.array(z.string().min(1)),
   "about.charter_md": z.string(),
   "backup.last_verified_at": z.iso.datetime({ precision: 3 }).nullable(),
   "migration.frozen_phases": z.array(z.enum(MIGRATION_PHASES)),
-  "wander.almanac_seed": z.string().min(1),
   "prologue.epigraph_pool": z.array(z.string().min(1).max(200)),
+  "prologue.audio_asset_key": prologueAudioAssetKeySchema,
+  "wander.etching_pool": z.array(wanderEtchingPoolItemSchema),
   "site.copy_overrides": copyOverridesSchema,
 });
 

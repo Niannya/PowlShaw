@@ -1,13 +1,17 @@
 import { z } from "zod";
 import {
-  EVENT_ACCENT_KEYS,
+  CHAPTER_NOTE_PARAGRAPH_INDEX,
   EVENT_EMBLEM_ASSET_KEYS,
   LAYOUT_PRESETS,
   MULTIMODAL_LAYOUTS,
   ROLES,
   WORK_VISIBILITIES,
 } from "../constants.ts";
-import { copyOverridesSchema, LORE_MODES } from "../site-settings.ts";
+import {
+  copyOverridesSchema,
+  prologueAudioAssetKeySchema,
+  wanderEtchingPoolItemSchema,
+} from "../site-settings.ts";
 import {
   eventCapabilitiesConfigSchema,
   workTypographyConfigSchema,
@@ -19,18 +23,42 @@ export const READING_ESSAY_MAX_PUBLIC_QUOTE_WORDS = 1000;
 export const WORK_MARK_MAX_TAGS = 5;
 export const WORK_MARK_MAX_TAG_LENGTH = 24;
 export const WORK_MARK_MAX_MEMO_LENGTH = 140;
+export const WORK_MOTIF_TAG_MAX_LENGTH = 16;
 export const WORK_CUSTOM_CSS_MAX_BYTES = 65_536;
+export const REVIEW_DISPLAY_NAME_MAX_LENGTH = 32;
 export const SALON_EDIT_WINDOW_MINUTES = 30;
 export const WORK_SELF_WITHDRAW_WINDOW_MINUTES = 15;
 
-/** Safe internal redirect path guard (`01 §4 R6`: rejects `//evil.com`, `/\evil.com`, external URLs). */
+const ulidPattern = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i;
+
+/** Safe internal redirect path guard (`01 §4 R6`: rejects `//evil.com`, `/\evil.com`, control chars `\t/\r/\n`, external URLs). */
 export const SAFE_INTERNAL_PATH_REGEX = /^\/(?!\/|\\)/;
 
+function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
 export function normalizeSafeNextPath(next: string | null | undefined, fallback = "/home"): string {
-  if (typeof next !== "string" || !SAFE_INTERNAL_PATH_REGEX.test(next)) {
+  if (
+    typeof next !== "string" ||
+    hasAsciiControlChar(next) ||
+    !SAFE_INTERNAL_PATH_REGEX.test(next)
+  ) {
     return fallback;
   }
-  return next;
+  try {
+    const resolved = new URL(next, "https://powlshaw.invalid");
+    if (resolved.origin !== "https://powlshaw.invalid") {
+      return fallback;
+    }
+    return next;
+  } catch {
+    return fallback;
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -112,7 +140,7 @@ export type AdminUpdateUserStatusInput = z.input<typeof adminUpdateUserStatusInp
 export type RoleEditable = Exclude<(typeof ROLES)[number], "guest">;
 
 // ---------------------------------------------------------------------------
-// 04 · Studio Drafts, Publishing, Work Marks & Comments Schemas
+// 04 · Upload Studio Drafts, Publishing, Work Marks & Comments Schemas
 // ---------------------------------------------------------------------------
 
 export const ALL_WORK_LAYOUTS = [...LAYOUT_PRESETS, ...MULTIMODAL_LAYOUTS] as const;
@@ -136,9 +164,12 @@ export const publishWorkInputSchema = z.object({
     .min(2)
     .max(80)
     .regex(/^[a-z0-9-]+$/)
+    .refine((value) => !ulidPattern.test(value), "Work slug cannot be a raw ULID")
     .optional(),
   title: z.string().min(1).max(200),
   subtitleHook: z.string().max(240).default(""),
+  /** V6 optional author-authored motif tag (`<= 16` chars, `04 §5`, `D69`). */
+  motifTag: z.string().trim().max(WORK_MOTIF_TAG_MAX_LENGTH).default(""),
   structureMode: z.enum(["single", "multi_chapter"]).default("single"),
   contentDocJson: z.string().nullable(),
   contentHtml: z.string(),
@@ -151,9 +182,6 @@ export const publishWorkInputSchema = z.object({
   authorSlugs: z.array(z.string().min(1)).min(1).max(12),
   eventSlug: z.string().min(1).nullable().optional(),
   trackSlug: z.string().min(1).nullable().optional(),
-  matchGroupCode: z.string().min(1).nullable().optional(),
-  isCoachAmbush: z.boolean().optional(),
-  selectedTraitIds: z.array(z.string().min(1)).optional(),
   isMilestone: z.boolean().default(false),
   changeNote: z.string().max(500).default(""),
 });
@@ -191,7 +219,7 @@ export const createWorkCommentInputSchema = z.object({
 export type CreateWorkCommentInput = z.input<typeof createWorkCommentInputSchema>;
 
 // ---------------------------------------------------------------------------
-// 05 · Events, Match Approval Votes & Curator Actions Schemas
+// 05 · Events & Curator Actions Schemas (D73-Constrained)
 // ---------------------------------------------------------------------------
 
 export const upsertEventInputSchema = z.object({
@@ -215,61 +243,63 @@ export const upsertEventInputSchema = z.object({
   writingDeadlineAt: z.iso.datetime({ precision: 3 }).nullable(),
   reviewDeadlineAt: z.iso.datetime({ precision: 3 }).nullable(),
   emblemAssetKey: z.enum(EVENT_EMBLEM_ASSET_KEYS).nullable(),
-  accentKey: z.enum(EVENT_ACCENT_KEYS).nullable(),
   coverNumeral: z.string().max(8).nullable(),
 });
 export type UpsertEventInput = z.input<typeof upsertEventInputSchema>;
-
-/**
- * Explicit idempotent match vote action (`05 §4 R6`: strictly `'add' | 'remove'`, never toggle).
- */
-export const castMatchVoteInputSchema = z.object({
-  eventSlug: z.string().min(1),
-  workSlug: z.string().min(1),
-  action: z.enum(["add", "remove"]),
-});
-export type CastMatchVoteInput = z.input<typeof castMatchVoteInputSchema>;
 
 export const appendEventErratumInputSchema = z.object({
   eventSlug: z.string().min(1),
   expectedVersion: z.number().int().min(1),
   reason: z.string().min(2).max(500),
   changesSummary: z.string().min(2).max(1000),
-  submissionAwardAdjustments: z
-    .array(
-      z.object({
-        workSlug: z.string().min(1),
-        awardedPoints: z.number().min(0).max(100),
-      }),
-    )
-    .optional(),
 });
 export type AppendEventErratumInput = z.input<typeof appendEventErratumInputSchema>;
 
 // ---------------------------------------------------------------------------
-// 06 · Reviews, Seconds, Postscripts & Askbox Schemas
+// 06 · Free-Alias Reviews, Seconds, Postscripts & Askbox Schemas
 // ---------------------------------------------------------------------------
 
-export const upsertReviewInputSchema = z.object({
-  eventSlug: z.string().min(1),
-  trackSlug: z.string().min(1),
-  workSlug: z.string().min(1).nullable(),
-  expectedVersion: z.number().int().min(1).optional(),
-  bodyMarkdown: z.string().min(1).max(50_000),
-  passVote: z.enum(["pass", "fail", "abstain"]).nullable(),
-  citations: z
-    .array(
-      z.object({
-        toReviewRef: z.string().min(1),
-        quotedExcerpt: z.string().min(1).max(1000),
-        quotePrefix: z.string().max(24),
-        quoteSuffix: z.string().max(24),
-        targetParagraphIndex: z.number().int().min(0),
-      }),
-    )
-    .max(50)
-    .default([]),
-});
+/**
+ * V6 free-alias review submission (`06 §4 R1`, `D71`, `D72`).
+ * - `judgeDisplayName` is freely chosen per submission (1..32 chars);
+ * - `bindPublicJudgeProfile` defaults to `false` (leaves `reviews.judge_id = NULL`, zero author-profile link);
+ * - Backend silently records `session.user_id` into `reviews.reviewer_user_id` for edit/delete, rate-limit, and anti-self-vote.
+ */
+export const upsertReviewInputSchema = z
+  .object({
+    eventSlug: z.string().min(1),
+    trackSlug: z.string().min(1),
+    workSlug: z.string().min(1).nullable(),
+    reviewRef: z.string().min(1).optional(),
+    expectedVersion: z.number().int().min(1).optional(),
+    judgeDisplayName: z.string().trim().min(1).max(REVIEW_DISPLAY_NAME_MAX_LENGTH),
+    bindPublicJudgeProfile: z.boolean().default(false),
+    /** Required when `bindPublicJudgeProfile === true` so multi-pen-name accounts never infer identity from `user_id` (`03 §4 R2`). */
+    bindAuthorSlug: z.string().min(1).nullable().optional(),
+    bodyMarkdown: z.string().min(1).max(50_000),
+    passVote: z.enum(["pass", "fail", "abstain"]).nullable(),
+    citations: z
+      .array(
+        z.object({
+          toReviewRef: z.string().min(1),
+          quotedExcerpt: z.string().min(1).max(1000),
+          quotePrefix: z.string().max(24),
+          quoteSuffix: z.string().max(24),
+          targetParagraphIndex: z.number().int().min(0),
+        }),
+      )
+      .max(50)
+      .default([]),
+  })
+  .superRefine((val, ctx) => {
+    if (val.bindPublicJudgeProfile && !val.bindAuthorSlug) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["bindAuthorSlug"],
+        message: "bindAuthorSlug is required when bindPublicJudgeProfile is true (03 §4 R2)",
+      });
+    }
+  });
 export type UpsertReviewInput = z.input<typeof upsertReviewInputSchema>;
 
 export const toggleReviewSecondInputSchema = z.object({
@@ -329,8 +359,15 @@ export const answerAskboxItemInputSchema = z.object({
 export type AnswerAskboxItemInput = z.input<typeof answerAskboxItemInputSchema>;
 
 // ---------------------------------------------------------------------------
-// 07 · Reading Progress, Margin Bubbles & Reading Essays Schemas
+// 07 · Co-Reading Enrollment, Progress, Margin Bubbles & Reading Essays
 // ---------------------------------------------------------------------------
+
+export const enrollReadingBookInputSchema = z.object({
+  bookSlug: z.string().min(1),
+  authorSlug: z.string().min(1).nullable(),
+  spoilerLockEnabled: z.boolean().default(true),
+});
+export type EnrollReadingBookInput = z.input<typeof enrollReadingBookInputSchema>;
 
 export const syncReadingProgressInputSchema = z.object({
   bookSlug: z.string().min(1),
@@ -342,19 +379,62 @@ export const syncReadingProgressInputSchema = z.object({
 });
 export type SyncReadingProgressInput = z.input<typeof syncReadingProgressInputSchema>;
 
-export const createMarginBubbleInputSchema = z.object({
-  targetType: z.enum(["work", "work_chapter", "book_chapter"]),
-  targetRef: z.string().min(1),
-  authorSlug: z.string().min(1).nullable(),
-  quoteExact: z.string().min(1).max(1000),
-  quotePrefix: z.string().max(24),
-  quoteSuffix: z.string().max(24),
-  paragraphIndex: z.number().int().min(0),
-  charOffsetStart: z.number().int().min(0),
-  charOffsetEnd: z.number().int().min(1),
-  noteText: z.string().max(2000),
-  visibility: z.enum(["co_reading_shared", "private_self"]),
-});
+export const createMarginBubbleInputSchema = z
+  .object({
+    targetType: z.enum(["work", "work_chapter", "book_chapter"]),
+    targetRef: z.string().min(1),
+    authorSlug: z.string().min(1).nullable(),
+    quoteExact: z.string().max(1000),
+    quotePrefix: z.string().max(24),
+    quoteSuffix: z.string().max(24),
+    /** `>= 0` for quote-anchored margin bubbles; `-1` (`CHAPTER_NOTE_PARAGRAPH_INDEX`) for whole-chapter notes (`07 §4 R1`, `D75`). */
+    paragraphIndex: z.number().int().min(CHAPTER_NOTE_PARAGRAPH_INDEX),
+    charOffsetStart: z.number().int().min(0),
+    charOffsetEnd: z.number().int().min(0),
+    noteText: z.string().max(2000),
+    visibility: z.enum(["co_reading_shared", "private_self"]),
+  })
+  .superRefine((val, ctx) => {
+    if (val.paragraphIndex === CHAPTER_NOTE_PARAGRAPH_INDEX) {
+      if (val.quoteExact !== "" || val.quotePrefix !== "" || val.quoteSuffix !== "") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["quoteExact"],
+          message: "Chapter notes (paragraphIndex = -1) must have empty quote fields (07 §4 R1)",
+        });
+      }
+      if (val.charOffsetStart !== 0 || val.charOffsetEnd !== 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["charOffsetEnd"],
+          message: "Chapter notes (paragraphIndex = -1) must use zero offsets (07 §4 R1)",
+        });
+      }
+      if (val.noteText.trim().length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["noteText"],
+          message: "Chapter notes require non-empty noteText (07 §4 R1)",
+        });
+      }
+      return;
+    }
+
+    if (val.quoteExact.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["quoteExact"],
+        message: "Quote-anchored margin bubbles require non-empty quoteExact",
+      });
+    }
+    if (val.charOffsetEnd <= val.charOffsetStart) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["charOffsetEnd"],
+        message: "charOffsetEnd must be greater than charOffsetStart",
+      });
+    }
+  });
 export type CreateMarginBubbleInput = z.input<typeof createMarginBubbleInputSchema>;
 
 export const toggleBubbleReactionInputSchema = z.object({
@@ -391,14 +471,15 @@ export const upsertReadingEssayInputSchema = z
 export type UpsertReadingEssayInput = z.input<typeof upsertReadingEssayInputSchema>;
 
 // ---------------------------------------------------------------------------
-// 08 · Salon & Lore Governance Schemas
+// 08 · Salon (NOTES / THREADS) Schemas (`D71`, `D72`)
 // ---------------------------------------------------------------------------
 
 export const createSalonPostInputSchema = z
   .object({
+    channel: z.enum(["notes", "threads"]),
     authorSlug: z.string().min(1).nullable(),
-    prefixTag: z.enum(["漫谈", "手账", "摘句", "提案"]),
-    title: z.string().max(160).nullable(),
+    prefixTag: z.enum(["漫谈", "手账", "摘句", "提案"]).nullable().optional(),
+    title: z.string().trim().max(160).nullable(),
     bodyMarkdown: z.string().min(1).max(20_000),
     visibility: z.enum(["public", "members_only"]),
     quoteSource: z
@@ -412,6 +493,13 @@ export const createSalonPostInputSchema = z
       .optional(),
   })
   .superRefine((val, ctx) => {
+    if (val.channel === "threads" && (!val.title || val.title.length === 0)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["title"],
+        message: "THREADS posts require a non-empty title (08 §4 R1)",
+      });
+    }
     if (val.quoteSource?.targetType === "book_chapter" && val.visibility === "public") {
       ctx.addIssue({
         code: "custom",
@@ -423,29 +511,8 @@ export const createSalonPostInputSchema = z
   });
 export type CreateSalonPostInput = z.input<typeof createSalonPostInputSchema>;
 
-export const upsertLoreEntryInputSchema = z.object({
-  universeSlug: z.string().min(1),
-  entrySlug: z
-    .string()
-    .min(1)
-    .max(80)
-    .regex(/^[a-z0-9-]+$/),
-  expectedVersion: z.number().int().min(1).optional(),
-  parentEntrySlug: z.string().min(1).nullable(),
-  title: z.string().min(1).max(120),
-  aliases: z.array(z.string().min(1).max(64)).max(30),
-  canonTier: z.enum(["canon", "apocrypha"]),
-  editPolicy: z.enum(["curators_only", "all_members"]),
-  infobox: z
-    .array(z.object({ key: z.string().min(1).max(48), value: z.string().max(240) }))
-    .max(30),
-  contentMarkdown: z.string().max(50_000),
-  revisionNote: z.string().max(240).default(""),
-});
-export type UpsertLoreEntryInput = z.input<typeof upsertLoreEntryInputSchema>;
-
 // ---------------------------------------------------------------------------
-// 01 / 09 · Admin Copy Overrides, Epigraph Pool, Charter & Lore Mode Schemas
+// 01 / 09 · Admin Copy Overrides, Epigraph Pool, Audio, Etchings & Bulletins
 // ---------------------------------------------------------------------------
 
 export const updateSiteCopyOverridesInputSchema = z.object({
@@ -458,7 +525,20 @@ export const updateEpigraphPoolInputSchema = z.object({
 });
 export type UpdateEpigraphPoolInput = z.input<typeof updateEpigraphPoolInputSchema>;
 
-export const updateGlobalLoreModeInputSchema = z.object({
-  mode: z.enum(LORE_MODES),
+export const updatePrologueAudioInputSchema = z.object({
+  audioAssetKey: prologueAudioAssetKeySchema,
 });
-export type UpdateGlobalLoreModeInput = z.input<typeof updateGlobalLoreModeInputSchema>;
+export type UpdatePrologueAudioInput = z.input<typeof updatePrologueAudioInputSchema>;
+
+export const updateWanderEtchingPoolInputSchema = z.object({
+  etchingPool: z.array(wanderEtchingPoolItemSchema).max(200),
+});
+export type UpdateWanderEtchingPoolInput = z.input<typeof updateWanderEtchingPoolInputSchema>;
+
+export const upsertBulletinInputSchema = z.object({
+  bulletinId: z.string().min(1).optional(),
+  bodyMd: z.string().min(1).max(500),
+  detailMarkdown: z.string().max(20_000).nullable().optional(),
+  isPinned: z.boolean().default(false),
+});
+export type UpsertBulletinInput = z.input<typeof upsertBulletinInputSchema>;

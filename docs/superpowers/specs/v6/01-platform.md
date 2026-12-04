@@ -1,7 +1,7 @@
 # 01 平台底座与云端基础设施（V6.0）
 
 > 状态：终审定稿待实施 ｜ 取代：`../v5/01-platform.md`（V5.10.1）
-> 阶段：P1 ｜ 依赖：无 ｜ 关联决策：D03、D05、D06、D10、D13、D16、D17、D22、D25–D28、D46、D51–D56、D61、D66–D74
+> 阶段：P1 ｜ 依赖：无 ｜ 关联决策：D03、D05、D06、D10、D13、D16、D17、D22、D25–D28、D46、D51–D56、D61、D66–D75
 
 ---
 
@@ -36,6 +36,7 @@
 - `GET /robots.txt`：动态生成爬虫协议，限制已知 AI 训练爬虫。
 - `GET /api/media/works/[workRef]/[file]`：作品媒体逻辑端点，以**不可变 `works.slug` 作为唯一对外 `[workRef]`**（首次发布或 `submitted_sealed` 封存后 `slug` 不可变；隐名未揭面或封存期严禁按 `workId` 查询，`<file>` 统一采用纯随机 UUIDv4/nanoid），经 `media_assets` O(1) 实时查权威可见性（含 `scope = 'draft_only'` 与 `submitted_sealed` 参赛管理员利益冲突锁）后签发 `120s` R2 Presigned GET `307`。
 - `GET /api/media/prologue/audio`（或静态指纹音频 `/audio/prologue-bird.<hash>.mp3`）：门廊 `/` 角落隐藏音轨《白鸟过河滩》只读音频流端点（支持 HTTP `Range`），受 CSP `media-src` 白名单保护，默认不预加载（`preload="none"`），仅在用户显式点击羽毛图样后按需拉取。
+- `GET /api/works/[slug]/preview`：单层轻悬停作品片段预览只读端点（`D75`），仅接受不可变 `works.slug`（拒收 ULID）；公开作品输出脱敏 `WorkHoverPreviewDto`（未揭面仅输出阶段代号），`members_only` 仅登录可见并附 `withPrivateNoStore()`，无权/草稿/封存稿不泄露任何元数据。
 - `GET /api/private/media/books/[bookId]/[file]`：共读书籍插图鉴权端点，经 `media_assets` O(1) 实时校验 `reading_books.status <> 'taken_down'`、`07` 双分支防剧透门禁（绝不短路已报名慢读成员）及 `media_assets.chapter_index` 章节级进度锁后，签发附带 `response-cache-control=private, no-store` 的 `120s` R2 Presigned GET `307`；私密抽屉附件走 `GET /api/private/media/drawer/[userId]/[file]`（仅本人放行）。
 - `POST /api/desk/uploads/presign`、`POST /api/desk/uploads/commit` 与 `GET /api/desk/uploads/[jobId]`：基于 `upload_jobs` 的临时桶预签名直传、事务外幂等校验提交（异步 `after()` + `maxDuration = 300` + Fencing Token）及解析进度轮询端点。
 - `POST /api/internal/revalidate`：进程外缓存刷新端点，校验 `Authorization: Bearer ${REVALIDATE_SECRET}`，接收 `{ tags: string[] }` 执行 `revalidateTag(tag, { expire: 0 })` 并排空 `site_settings['cache.pending_tags']`。

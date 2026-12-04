@@ -19,9 +19,9 @@ export default function QuarterlyHomePage() {
             lang="en"
             className="font-[family-name:var(--font-display-serif)] text-[clamp(88px,14vw,176px)] leading-none font-light tracking-[-0.015em] text-[var(--ink-secondary)]"
           >
-            000
+            2017
           </span>
-          <span className="font-[family-name:var(--font-ui)] text-[0.8rem] tracking-[0.14em] text-[var(--ink-muted)]">
+          <span className="font-[family-name:var(--font-ui)] text-[0.8rem] font-medium tracking-[0.14em] text-[var(--ink-muted)]">
             {copy.offseasonEyebrow}
           </span>
         </div>
@@ -33,27 +33,21 @@ export default function QuarterlyHomePage() {
           <p className="mt-[var(--spacing-h)] mb-0 text-[var(--ink-secondary)]">
             {copy.offseasonLead}
           </p>
-          <div className="mt-[var(--spacing-1)] flex flex-wrap gap-4 font-[family-name:var(--font-ui)] text-[0.85rem]">
-            <Link
-              href="/archive"
-              className="text-[var(--ink-primary)] no-underline hover:underline"
-            >
+          <div className="mt-[var(--spacing-1)] flex flex-wrap gap-4 font-[family-name:var(--font-ui)] text-[0.85rem] font-medium">
+            <Link href="/search" className="text-[var(--ink-primary)] no-underline hover:underline">
               [ {copy.viewAllWorksLink} ]
             </Link>
           </div>
         </div>
 
-        <div className="border-t border-[var(--border-hair)] pt-[var(--spacing-h)] font-[family-name:var(--font-marginalia)] text-[0.85rem] text-[var(--ink-secondary)]">
-          <span className="mr-3 font-[family-name:var(--font-ui)] text-[var(--ink-muted)]">
-            「{copy.clockLabel}」
-          </span>
+        <div className="mx-auto w-full max-w-[36rem] border-t border-[var(--border-hair)] pt-[var(--spacing-h)] text-center font-[family-name:var(--font-marginalia)] text-[0.9rem] text-[var(--ink-secondary)]">
           <span>{copy.clockFallbackQuote}</span>
         </div>
       </section>
 
       <section className="grid grid-cols-1 gap-[var(--spacing-1)] border-t-2 border-[var(--ink-primary)] pt-[var(--spacing-1)] lg:grid-cols-12">
         <div className="lg:col-span-3">
-          <h2 className="m-0 font-[family-name:var(--font-display-serif)] text-[0.8rem] font-normal tracking-[0.14em] text-[var(--ink-muted)]">
+          <h2 className="m-0 font-[family-name:var(--font-display-serif)] text-[0.85rem] font-normal tracking-[0.14em] text-[var(--ink-muted)]">
             {copy.recentWorksEyebrow}
           </h2>
         </div>

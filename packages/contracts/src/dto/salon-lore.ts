@@ -1,10 +1,15 @@
-import type {
-  LoreEntryRow,
-  LoreRevisionRow,
-  LoreUniverseRow,
-  SalonPostRow,
-  SalonReplyRow,
-} from "../entities/salon-lore";
+import type { SalonChannel, SalonPostRow, SalonReplyRow } from "../entities/salon-lore.ts";
+
+/**
+ * Public DTOs for `08` Salon (`NOTES` / `THREADS`).
+ * Note: Lore DTOs were retired from the active V6.0 contract surface per `D73` (`deferred/lab-deferred.md`).
+ */
+
+const ulidPattern = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i;
+
+function isSafePublicSlug(slug: string): boolean {
+  return slug.length > 0 && !ulidPattern.test(slug);
+}
 
 export interface PublicSalonQuoteDto {
   slug: string;
@@ -21,7 +26,20 @@ export interface PublicSalonQuoteSource extends PublicSalonQuoteDto {
   isRevealed: true;
 }
 
+/**
+ * Public site-work micro-card embedded automatically in `THREADS` when 1 work is referenced (`08 §3.1`, `08 §4 R1`).
+ */
+export interface SalonWorkMicroCardDto {
+  readonly slug: string;
+  readonly title: string;
+  readonly bylineText: string;
+  readonly doneCount: number;
+  readonly wishCount: number;
+  readonly memoCount: number;
+}
+
 export interface PublicSalonPostDto {
+  channel: SalonChannel;
   prefixTag: SalonPostRow["prefix_tag"];
   proposalStatus: SalonPostRow["proposal_status"];
   title: string | null;
@@ -29,6 +47,7 @@ export interface PublicSalonPostDto {
   postedOn: string;
   bodyHtml: string | null;
   quote: PublicSalonQuoteDto | null;
+  referencedWorks: readonly SalonWorkMicroCardDto[];
   isPinned: boolean;
   isCollapsed: boolean;
   isDeleted: boolean;
@@ -36,29 +55,36 @@ export interface PublicSalonPostDto {
   repliesCount: number;
 }
 
+function requiresVerifiedQuoteSource(row: SalonPostRow): boolean {
+  return row.source_work_id !== null || row.source_ref_json !== null || row.prefix_tag === "摘句";
+}
+
 function isPublicSalonPost(row: SalonPostRow, source?: PublicSalonQuoteSource): boolean {
+  if (row.visibility !== "public") return false;
+  if (!requiresVerifiedQuoteSource(row)) return true;
   return (
-    row.visibility === "public" &&
-    (row.prefix_tag !== "摘句" ||
-      (source !== undefined &&
-        row.source_work_id !== null &&
-        row.source_work_id === source.workId &&
-        source.visibility === "published" &&
-        source.isRevealed === true))
+    source !== undefined &&
+    row.source_work_id !== null &&
+    row.source_work_id === source.workId &&
+    source.visibility === "published" &&
+    source.isRevealed === true &&
+    isSafePublicSlug(source.slug)
   );
 }
 
 export function toPublicSalonPostDto(
   row: SalonPostRow,
   source?: PublicSalonQuoteSource,
+  referencedWorks: readonly SalonWorkMicroCardDto[] = [],
 ): PublicSalonPostDto | null {
   if (!isPublicSalonPost(row, source)) return null;
 
   const isDeleted = row.deleted_at !== null;
   const isCollapsed = row.is_collapsed === 1;
   const hideBody = isDeleted || isCollapsed;
+  const isLegacyQuotePost = row.prefix_tag === "摘句";
   let quote: PublicSalonQuoteDto | null = null;
-  if (!hideBody && row.prefix_tag === "摘句" && source !== undefined) {
+  if (!hideBody && requiresVerifiedQuoteSource(row) && source !== undefined) {
     quote = {
       slug: source.slug,
       title: source.title,
@@ -69,13 +95,15 @@ export function toPublicSalonPostDto(
   }
 
   return {
+    channel: row.channel,
     prefixTag: row.prefix_tag,
     proposalStatus: row.prefix_tag === "提案" ? row.proposal_status : null,
     title: hideBody ? null : row.title,
     displayName: row.display_name,
     postedOn: row.created_at.slice(0, 10),
-    bodyHtml: hideBody || row.prefix_tag === "摘句" ? null : row.body_html,
+    bodyHtml: hideBody || isLegacyQuotePost ? null : row.body_html,
     quote,
+    referencedWorks: hideBody ? [] : referencedWorks.filter((card) => isSafePublicSlug(card.slug)),
     isPinned: row.is_pinned === 1,
     isCollapsed,
     isDeleted,
@@ -98,113 +126,4 @@ export function toPublicSalonReplyDto(
     return null;
   }
   return { displayName: row.display_name, contentHtml: row.content_html };
-}
-
-type LoreMode = "hidden" | "teaser_gray_test" | "public_open";
-type PublicLoreState = Extract<
-  LoreUniverseRow["visibility_state"],
-  "public_open" | "archived_readonly"
->;
-
-function isPublicLoreState(
-  mode: LoreMode,
-  state: LoreUniverseRow["visibility_state"],
-): state is PublicLoreState {
-  return mode === "public_open" && (state === "public_open" || state === "archived_readonly");
-}
-
-export interface PublicLoreUniverseDto {
-  slug: string;
-  name: string;
-  descriptionMarkdown: string;
-  visibilityState: PublicLoreState;
-}
-
-export function toPublicLoreUniverseDto(
-  row: LoreUniverseRow,
-  mode: LoreMode,
-): PublicLoreUniverseDto | null {
-  if (!isPublicLoreState(mode, row.visibility_state)) return null;
-  return {
-    slug: row.slug,
-    name: row.name,
-    descriptionMarkdown: row.description_md,
-    visibilityState: row.visibility_state,
-  };
-}
-
-export interface LoreInfoboxItemDto {
-  key: string;
-  value: string;
-}
-
-function readLoreInfobox(json: string): LoreInfoboxItemDto[] {
-  let data: unknown;
-  try {
-    data = JSON.parse(json);
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(data)) return [];
-
-  const items: LoreInfoboxItemDto[] = [];
-  for (const item of data as unknown[]) {
-    if (typeof item !== "object" || item === null) continue;
-    const { key, value } = item as Record<string, unknown>;
-    if (typeof key === "string" && typeof value === "string") items.push({ key, value });
-  }
-  return items;
-}
-
-export interface PublicLoreEntryDto {
-  slug: string;
-  title: string;
-  canonTier: LoreEntryRow["canon_tier"];
-  infobox: LoreInfoboxItemDto[];
-}
-
-/** Public metadata only. The renderer must gate linked previews, images, and spoiler HTML. */
-export function toPublicLoreEntryDto(
-  row: LoreEntryRow,
-  universe: Pick<LoreUniverseRow, "id" | "visibility_state">,
-  mode: LoreMode,
-): PublicLoreEntryDto | null {
-  if (row.universe_id !== universe.id || !isPublicLoreState(mode, universe.visibility_state)) {
-    return null;
-  }
-  return {
-    slug: row.slug,
-    title: row.title,
-    canonTier: row.canon_tier,
-    infobox: readLoreInfobox(row.infobox_json),
-  };
-}
-
-export interface PublicLoreRevisionDto {
-  editorDisplayName: string;
-  title: string;
-  canonTier: LoreRevisionRow["snapshot_canon_tier"];
-  revisionNote: string;
-}
-
-/** Public history metadata is distinct from rollback snapshots and their edit-source contents. */
-export function toPublicLoreRevisionDto(
-  row: LoreRevisionRow,
-  entry: Pick<LoreEntryRow, "id" | "universe_id">,
-  universe: Pick<LoreUniverseRow, "id" | "visibility_state">,
-  mode: LoreMode,
-): PublicLoreRevisionDto | null {
-  if (
-    row.entry_id !== entry.id ||
-    entry.universe_id !== universe.id ||
-    !isPublicLoreState(mode, universe.visibility_state)
-  ) {
-    return null;
-  }
-  return {
-    editorDisplayName: row.editor_display_name,
-    title: row.snapshot_title,
-    canonTier: row.snapshot_canon_tier,
-    revisionNote: row.revision_note,
-  };
 }

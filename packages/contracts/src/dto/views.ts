@@ -1,18 +1,19 @@
 import { z } from "zod";
 import type {
   EmblemAssetKey,
-  EventAccentKey,
-  FactionKey,
-  FactionPalettePair,
+  FOUNDED_YEAR,
+  LabCatalogId,
+  LabCatalogStatus,
   TrackVariant,
 } from "../constants.ts";
 import type { SiteCopyCatalog } from "../site-copy-schema.ts";
+import type { WanderEtchingPoolItem } from "../site-settings.ts";
 import type { NotificationRow } from "../entities/identity.ts";
 import type { WorkMarkRow, WorkRow } from "../entities/works.ts";
-import type { EventAdvancementStatus, EventCategory, EventStatus } from "../entities/events.ts";
+import type { EventCategory, EventStatus } from "../entities/events.ts";
 import type { ReviewPassVote } from "../entities/reviews.ts";
 import type { ReadingBookRow } from "../entities/reading.ts";
-import type { LoreEntryRow, LoreUniverseRow, SalonPostRow } from "../entities/salon-lore.ts";
+import type { SalonChannel, SalonPostRow } from "../entities/salon-lore.ts";
 import type { PublicAuthorDto, PublicAuthorLinkDto } from "./identity.ts";
 import type {
   PublicCommentDto,
@@ -22,13 +23,7 @@ import type {
   PublicWorkReadingDto,
   PublicWorkSidenoteDto,
 } from "./works.ts";
-import type {
-  EventBpLogDto,
-  EventDto,
-  EventInternalWorkPlaceholderDto,
-  EventMatchVoteCountDto,
-  EventRosterSlotDto,
-} from "./events.ts";
+import type { EventDto, EventInternalWorkPlaceholderDto } from "./events.ts";
 import type {
   AskboxItemDto,
   ReviewCitationDto,
@@ -36,29 +31,36 @@ import type {
   ReviewSecondDto,
 } from "./reviews.ts";
 import type { PublicReadingBookDto, PublicReadingEssayDto } from "./reading.ts";
-import type { PublicLoreEntryDto, PublicSalonPostDto, PublicSalonReplyDto } from "./salon-lore.ts";
+import type {
+  PublicSalonPostDto,
+  PublicSalonReplyDto,
+  SalonWorkMicroCardDto,
+} from "./salon-lore.ts";
 import type { PublicBulletinDto } from "./discovery.ts";
 
 const ulidPattern = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i;
 const internalCollectionPlaceholderLabel = "[内部馆藏篇目 · 受邀登录后可见]" as const;
 
 // ---------------------------------------------------------------------------
-// 09 · Prologue, Home, Wander, Archive, Search & Literary Clock Composite DTOs
+// 09 · Prologue, Home, Empty Room (/wander), Search (/search) & Literary Clock
 // ---------------------------------------------------------------------------
 
 /**
- * Cached payload for `/` Prologue (`09 §3.0`, `P0-04`, `D66`).
- * Random epigraph draw happens strictly outside `'use cache'` in the client boundary.
+ * Cached payload for `/` Prologue (`09 §2.1`, `D66`, `D69`, `D74`).
+ * - No total work/word count (`D69`);
+ * - Random draw happens synchronously before first paint outside `'use cache'` (`PROLOGUE_EPIGRAPH_INIT_SCRIPT`);
+ * - `audioAssetKey` is `null` when no audio asset is configured so the feather trigger never 404s.
  */
 export interface ProloguePayloadDto {
   readonly epigraphPool: readonly string[];
-  readonly publishedWorkCount: number;
+  readonly audioAssetKey: string | null;
+  readonly foundedYear: typeof FOUNDED_YEAR;
   readonly copy: SiteCopyCatalog["prologue"];
 }
 export type ProloguePayloadDTO = ProloguePayloadDto;
 
 /**
- * Response shape for `GET /api/literary-clock` (`09 §4 R1`).
+ * Response shape for `GET /api/literary-clock` (`09 §3 R1`).
  */
 export interface LiteraryClockQuoteDto {
   readonly kind: "matched" | "fallback";
@@ -73,7 +75,7 @@ export interface LiteraryClockQuoteDto {
 export type LiteraryClockQuoteDTO = LiteraryClockQuoteDto;
 
 /**
- * Sanitized row item for `<WorkIndexRow />` across all public/editorial directories (`02 §R4`).
+ * Sanitized row item for `<WorkIndexRow />` across all public/editorial directories (`02 §6`, `04 §5`).
  * Never contains `work.id` (ULID), `user_id`, `created_at`, or blind-phase timestamps/stamps.
  */
 export interface WorkIndexItemDto {
@@ -81,6 +83,8 @@ export interface WorkIndexItemDto {
   readonly slug: string;
   readonly title: string;
   readonly subtitleHook: string;
+  /** Author-authored free-form motif tag (`04 §5`, `D69`, H-06). */
+  readonly motifTag: string;
   readonly trackVariant: TrackVariant;
   readonly trackName: string | null;
   readonly bylines: PublicWorkBylinesDto;
@@ -94,6 +98,7 @@ export interface WorkIndexItemDto {
     readonly editionNumber: number | null;
     readonly roundCode: string | null;
   } | null;
+  readonly reviewsHref: string | null;
   readonly tags: readonly string[];
 }
 export type WorkIndexItemDTO = WorkIndexItemDto;
@@ -111,13 +116,14 @@ export interface WorkIndexProjectionInput {
   readonly stampBadge?: "new" | "updated" | null | undefined;
   readonly isFinalist?: boolean | undefined;
   readonly eventBadge?: WorkIndexItemDto["eventBadge"] | undefined;
+  readonly reviewsHref?: string | null | undefined;
   readonly tags?: readonly string[] | undefined;
   readonly audience?: "guest" | "member" | undefined;
 }
 
 /**
  * Safe projector for `<WorkIndexRow />` enforcing P0-06 (no ULID slug) and D54 (no timestamps or
- * NEW/UPD stamps while `bylines.kind === "anonymous"`, plus D22 placeholder for guests).
+ * NEW/UPD/finalist stamps while `bylines.kind === "anonymous"`, plus D22 placeholder for guests).
  */
 export function toWorkIndexListEntryDto(
   input: WorkIndexProjectionInput,
@@ -142,6 +148,7 @@ export function toWorkIndexListEntryDto(
     slug: work.slug,
     title: work.title,
     subtitleHook: work.subtitle_hook,
+    motifTag: work.motif_tag,
     trackVariant: input.trackVariant,
     trackName: input.trackName ?? null,
     bylines,
@@ -150,6 +157,7 @@ export function toWorkIndexListEntryDto(
     stampBadge: isRevealed ? (input.stampBadge ?? null) : null,
     isFinalist: isRevealed ? Boolean(input.isFinalist) : false,
     eventBadge: input.eventBadge ?? null,
+    reviewsHref: input.reviewsHref ?? null,
     tags: input.tags ? [...input.tags] : [],
   };
 }
@@ -158,7 +166,8 @@ export interface HomeCoverViewDto {
   readonly kind: "main_event" | "special_event" | "offseason_archive";
   readonly numeral: string;
   readonly etchingKey: EmblemAssetKey;
-  readonly accentKey: EventAccentKey | null;
+  /** Optional curator-selected hero image slot (`H-02`, `09 §2.2`). */
+  readonly heroImagePath: string | null;
   readonly eyebrow: string;
   readonly title: string;
   readonly keywords: readonly string[];
@@ -182,55 +191,38 @@ export interface HomePageViewDto {
     readonly href: string;
   }[];
   readonly bulletins: readonly PublicBulletinDto[];
-  readonly colophonStats: {
-    readonly publishedWorkCount: number;
-    readonly totalNetWords: number;
-    readonly foundedYear: number;
+  readonly colophon: {
+    readonly foundedYear: typeof FOUNDED_YEAR;
   };
 }
 export type HomePageViewDTO = HomePageViewDto;
 
-export const WANDER_FILTER_KEYS = [
-  "all",
-  "short",
-  "medium_long",
-  "fantasy",
-  "scifi",
-  "special",
-] as const;
-export type WanderFilterKey = (typeof WANDER_FILTER_KEYS)[number];
-
 /**
- * Candidate card in `/wander` (`09 §3.2`, `09 §4 R1`).
- * Restricted to `published` AND `is_revealed = 1` text works; hides title and author on the card face.
+ * Drawable fragment in `/wander` Empty Room (`09 §2.3`, `09 §3 R1`).
+ * Restricted to `published` AND `is_revealed = 1` public items;
+ * canvas omits `source*` attribution while the bottom tray renders `source*` and links to `sourceHref`.
  */
-export interface WanderCandidateDto {
-  readonly callNumber: string;
+export interface WanderFragmentDto {
+  readonly fragmentId: string;
+  readonly kind: "work_quote" | "review_quote" | "reading_quote";
   readonly workSlug: string;
-  readonly trackVariant: TrackVariant;
-  readonly sourceLabel: string;
-  readonly wordCount: number;
-  readonly lengthBucket: "short" | "medium_long";
-  readonly openingExcerpt120: string;
+  readonly paragraphIndex: number;
+  readonly offsetStart: number;
+  readonly offsetEnd: number;
+  readonly text: string;
+  readonly sourceTitle: string;
+  readonly sourceAuthorLabel: string;
+  readonly sourceHref: string;
 }
-export type WanderCandidateDTO = WanderCandidateDto;
-
-export interface WanderAlmanacDto {
-  readonly dateKey: string;
-  readonly dateDisplayLabel: string;
-  readonly suitable: readonly string[];
-  readonly avoid: readonly string[];
-  readonly practiceKeywordsPool: readonly string[];
-}
-export type WanderAlmanacDTO = WanderAlmanacDto;
+export type WanderFragmentDTO = WanderFragmentDto;
 
 export interface WanderPageViewDto {
-  readonly candidates: readonly WanderCandidateDto[];
-  readonly almanac: WanderAlmanacDto;
+  readonly fragments: readonly WanderFragmentDto[];
+  readonly etchings: readonly WanderEtchingPoolItem[];
 }
 export type WanderPageViewDTO = WanderPageViewDto;
 
-export const ARCHIVE_SORT_KEYS = [
+export const SEARCH_SORT_KEYS = [
   "published_desc",
   "published_asc",
   "words_desc",
@@ -238,30 +230,36 @@ export const ARCHIVE_SORT_KEYS = [
   "edition_desc",
   "edition_asc",
 ] as const;
-export type ArchiveSortKey = (typeof ARCHIVE_SORT_KEYS)[number];
+export type SearchSortKey = (typeof SEARCH_SORT_KEYS)[number];
 
-export const ARCHIVE_VIEW_MODES = ["table", "timeline"] as const;
-export type ArchiveViewMode = (typeof ARCHIVE_VIEW_MODES)[number];
+export const SEARCH_VIEW_MODES = ["table", "timeline"] as const;
+export type SearchViewMode = (typeof SEARCH_VIEW_MODES)[number];
 
-export interface ArchiveFilterQueryDto {
+/**
+ * Unified `/search` filter query DTO (absorbs retired `/archive` AO3 include/exclude filters, `09 §2.4`, `D70`).
+ */
+export interface SearchFilterQueryDto {
+  readonly query: string;
   readonly includeTracks: readonly TrackVariant[];
   readonly excludeTracks: readonly TrackVariant[];
   readonly includeAuthorSlugs: readonly string[];
   readonly excludeAuthorSlugs: readonly string[];
   readonly includeTags: readonly string[];
   readonly excludeTags: readonly string[];
+  readonly includeMotifTags: readonly string[];
+  readonly excludeMotifTags: readonly string[];
   readonly editions: readonly number[];
   readonly eventCategories: readonly EventCategory[];
   readonly minWords: number | null;
   readonly maxWords: number | null;
-  readonly sort: ArchiveSortKey;
-  readonly view: ArchiveViewMode;
+  readonly sort: SearchSortKey;
+  readonly view: SearchViewMode;
   readonly page: number;
 }
-export type ArchiveFilterQueryDTO = ArchiveFilterQueryDto;
+export type SearchFilterQueryDTO = SearchFilterQueryDto;
 
-export interface ArchivePageViewDto {
-  readonly query: ArchiveFilterQueryDto;
+export interface SearchPageViewDto {
+  readonly filter: SearchFilterQueryDto;
   readonly hasIncludeExcludeConflict: boolean;
   readonly totalCount: number;
   readonly pageSize: number;
@@ -274,9 +272,10 @@ export interface ArchivePageViewDto {
     readonly editions: readonly number[];
     readonly authors: readonly PublicAuthorLinkDto[];
     readonly tags: readonly string[];
+    readonly motifTags: readonly string[];
   };
 }
-export type ArchivePageViewDTO = ArchivePageViewDto;
+export type SearchPageViewDTO = SearchPageViewDto;
 
 export interface AnthologyExportWorkDto {
   readonly slug: string;
@@ -296,12 +295,12 @@ export interface AnthologyBundleDto {
 }
 export type AnthologyBundleDTO = AnthologyBundleDto;
 
+/** V6 active public search groups (`01 §4 R7`, `09 §2.4`; `'lore'` retired per `D73`). */
 export const SEARCH_PUBLIC_GROUPS = [
   "works",
   "authors",
   "reviews",
   "essays",
-  "lore",
   "salon",
   "book_chapters",
 ] as const;
@@ -331,10 +330,14 @@ export interface SearchResponseDto {
 export type SearchResponseDTO = SearchResponseDto;
 
 // ---------------------------------------------------------------------------
-// 03 · Author Study, Ownership Check & Inbox Composite DTOs
+// 03 · Author Profile (/authors/[slug]), Ownership Check & Inbox Composite DTOs
 // ---------------------------------------------------------------------------
 
-export interface AuthorStudyViewDto {
+/**
+ * Pure stateless `'use cache'` view payload for `/authors/[slug]` (`03 §3.2`, `D71`).
+ * Never includes unbound free-alias reviews (`reviews.judge_id IS NULL`).
+ */
+export interface AuthorProfileViewDto {
   readonly author: PublicAuthorDto;
   readonly relatedAuthors: readonly PublicAuthorLinkDto[];
   readonly works: readonly WorkIndexItemDto[];
@@ -344,7 +347,7 @@ export interface AuthorStudyViewDto {
     readonly trackVariant: TrackVariant;
     readonly workTitle: string;
     readonly workSlug: string | null;
-    readonly judgePersonaAlias: string;
+    readonly judgeDisplayName: string;
     readonly excerptText: string;
     readonly isLongReview: boolean;
     readonly publishedYear: string;
@@ -370,7 +373,7 @@ export interface AuthorStudyViewDto {
   }[];
   readonly askboxItems: readonly AskboxItemDto[];
 }
-export type AuthorStudyViewDTO = AuthorStudyViewDto;
+export type AuthorProfileViewDTO = AuthorProfileViewDto;
 
 export interface AuthorOwnershipDto {
   readonly isOwner: boolean;
@@ -407,7 +410,7 @@ export interface InboxPageViewDto {
 export type InboxPageViewDTO = InboxPageViewDto;
 
 // ---------------------------------------------------------------------------
-// 04 · Works, Typography Config, CSS Sandbox & Single-Work Space Composite DTOs
+// 04 · Works, Typography Config, CSS Sandbox & Four-Way Intertextual Backlinks
 // ---------------------------------------------------------------------------
 
 export const SELF_HOSTED_FONTS = [
@@ -431,6 +434,8 @@ export const workTypographyConfigSchema = z.object({
   measureWidth: z.enum(["narrow_32", "standard_40", "wide_44"]).default("standard_40"),
   indentMode: z.enum(INDENT_MODES).default("cjk_indent"),
   fleuronStyle: z.enum(FLEURON_STYLES).default("ivy"),
+  /** Explicit author opt-in to expose read-only `raw_custom_css` & leading `/* ... *\/` note after reveal (`04 §3.2`, `D75`). */
+  shareCustomCssSource: z.boolean().default(false),
 });
 
 export type WorkTypographyConfigDto = z.output<typeof workTypographyConfigSchema>;
@@ -444,29 +449,6 @@ export interface WorkTocItemDto {
   readonly wordCount: number | null;
 }
 export type WorkTocItemDTO = WorkTocItemDto;
-
-export interface WorkRuleCredentialCardDto {
-  readonly eventSlug: string;
-  readonly eventTitle: string;
-  readonly trackVariant: TrackVariant;
-  readonly trackName: string;
-  readonly kind: "keywords" | "kv_card" | "crisis_traits" | "bp_tags";
-  readonly keywords: readonly string[];
-  readonly kvPairs: readonly { readonly key: string; readonly value: string }[];
-  readonly crisisScore: {
-    readonly totalScore: number;
-    readonly traits: readonly {
-      readonly name: string;
-      readonly pointsLabel: string;
-      readonly doubled: boolean;
-    }[];
-  } | null;
-  readonly bpLockedTags: readonly {
-    readonly name: string;
-    readonly description: string;
-  }[];
-}
-export type WorkRuleCredentialCardDTO = WorkRuleCredentialCardDto;
 
 export interface CssSandboxWarningDto {
   readonly code: string;
@@ -490,10 +472,48 @@ export interface WorkCommentThreadDto {
 }
 export type WorkCommentThreadDTO = WorkCommentThreadDto;
 
+/**
+ * Four-way silent intertextual backlinks at the foot of `/works/[slug]` (`04 §3.2`, V6 Innovation ③).
+ * `salonEchoes` MUST be filtered by current audience visibility so `members_only` posts never leak to guests.
+ */
+export interface WorkBacklinksDto {
+  readonly volume: {
+    readonly category: EventCategory;
+    readonly slug: string;
+    readonly title: string;
+    readonly href: string;
+  } | null;
+  readonly eventReviews: {
+    readonly count: number;
+    readonly href: string;
+  } | null;
+  readonly salonEchoes: readonly {
+    readonly postRef: string;
+    readonly channel: SalonChannel;
+    readonly title: string | null;
+    readonly excerpt: string;
+    readonly displayName: string;
+    readonly href: string;
+    readonly dateLabel: string;
+  }[];
+  readonly totalSalonEchoCount: number;
+}
+export type WorkBacklinksDTO = WorkBacklinksDto;
+
+export interface WorkAdjacentLinkDto {
+  readonly slug: string;
+  readonly title: string;
+  readonly bylineLabel: string;
+  readonly href: string;
+}
+export type WorkAdjacentLinkDTO = WorkAdjacentLinkDto;
+
 export interface WorkReadingViewDto {
   readonly work: PublicWorkDto;
   readonly colorSchemePolicy: WorkRow["color_scheme_policy"];
   readonly compiledScopedCss: string;
+  /** Strictly `null` for unrevealed/non-published works or empty CSS (`04 §3.2`, `D75`). */
+  readonly rawCustomCssSource: string | null;
   readonly typography: WorkTypographyConfigDto;
   readonly bylines: PublicWorkBylinesDto;
   readonly publishedDateLabel: string | null;
@@ -512,20 +532,13 @@ export interface WorkReadingViewDto {
     readonly mimeType: string;
     readonly pageCount: number | null;
   }[];
-  readonly credentialCard: WorkRuleCredentialCardDto | null;
-  readonly parallelRelation: {
-    readonly partnerWorkSlug: string;
-    readonly partnerTitle: string;
-    readonly alignment: readonly {
-      readonly rowIndex: number;
-      readonly sourceParagraphs: readonly number[];
-      readonly derivedParagraphs: readonly number[];
-    }[];
-  } | null;
-  readonly loreUniverse: {
-    readonly slug: string;
-    readonly name: string;
-  } | null;
+  readonly backlinks: WorkBacklinksDto;
+  /** Volume prev/next links (blind phase MUST use deterministic `SHA256(event_id + work_id)` order) + random stroll (`04 §3.2`, `D75`). */
+  readonly adjacentNavigation: {
+    readonly prevWork: WorkAdjacentLinkDto | null;
+    readonly nextWork: WorkAdjacentLinkDto | null;
+    readonly randomWorkHref: string | null;
+  };
   readonly markSummary: {
     readonly likesCount: number;
     readonly wishCount: number;
@@ -537,7 +550,6 @@ export interface WorkReadingViewDto {
       readonly mark: PublicWorkMarkDto;
     }[];
   };
-  readonly eventReviewsHref: string | null;
   readonly comments: readonly WorkCommentThreadDto[];
 }
 export type WorkReadingViewDTO = WorkReadingViewDto;
@@ -564,226 +576,143 @@ export interface PrivateWorkViewerStateDto {
 export type PrivateWorkViewerStateDTO = PrivateWorkViewerStateDto;
 
 // ---------------------------------------------------------------------------
-// 05 · 5D Event Capabilities Validation & Faction BP Battle Board DTOs
+// 05 · CycleWheel, Continuous Event Volumes & D73 Capability Gate
 // ---------------------------------------------------------------------------
 
 export const EVENT_VISIBILITY_MODES = ["public_signed", "stage_anonymous"] as const;
-export const EVENT_PAIRING_MODES = [
-  "none",
-  "keyword_pool",
-  "derangement_blind_draw",
-  "cowrite_pairing",
-  "faction_bp_battle",
-] as const;
-export const EVENT_CREDENTIAL_MODES = ["none", "kv_card", "versioned_traits"] as const;
-export const EVENT_READING_MODES = [
-  "standard",
-  "aquinas_parallel",
-  "sandbox_tree",
-  "literary_map",
-  "cowrite_postscripts",
-] as const;
-export const EVENT_INTERACTION_MODES = [
-  "none",
-  "two_stage_prompt_vote",
-  "guess_connections",
-  "cowrite_glossary",
-  "match_approval_vote",
-] as const;
-
-export interface EventCapabilitiesConfigDto {
-  readonly visibilityMode: (typeof EVENT_VISIBILITY_MODES)[number];
-  readonly pairingMode: (typeof EVENT_PAIRING_MODES)[number];
-  readonly credentialMode: (typeof EVENT_CREDENTIAL_MODES)[number];
-  readonly readingMode: (typeof EVENT_READING_MODES)[number];
-  readonly interactionMode: (typeof EVENT_INTERACTION_MODES)[number];
-  readonly allowMultiAuthorCowrite?: boolean | undefined;
-  readonly hasManualWorkRelations?: boolean | undefined;
-  readonly ruleSnapshotKind?: "crisis_traits" | "bp_tag_pool" | null | undefined;
-}
-export type EventCapabilitiesConfigDTO = EventCapabilitiesConfigDto;
+export type EventVisibilityMode = (typeof EVENT_VISIBILITY_MODES)[number];
 
 /**
- * Enforces the 05 §4 R4 5D orthogonal capability matrix.
+ * Active V6.0 event capabilities (`05 §3.2`, `deferred/lab-deferred.md §0.1`).
+ * All deferred experimental dimensions (online keyword draw, blind-draw pairing, cowrite pairing,
+ * BP battle, rule snapshots, parallel/tree/map reading modes, match voting) MUST be rejected on save.
  */
-export function validateEventCapabilities(
-  config: EventCapabilitiesConfigDto,
-): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
-  if (config.pairingMode === "faction_bp_battle") {
-    if (
-      config.visibilityMode !== "stage_anonymous" ||
-      config.credentialMode !== "versioned_traits" ||
-      config.interactionMode !== "match_approval_vote" ||
-      config.ruleSnapshotKind === "crisis_traits" ||
-      (config.ruleSnapshotKind !== undefined && config.ruleSnapshotKind !== "bp_tag_pool")
-    ) {
-      return {
-        ok: false,
-        reason:
-          "faction_bp_battle requires stage_anonymous + versioned_traits (bp_tag_pool) + match_approval_vote",
-      };
-    }
-  }
-
-  if (
-    config.interactionMode === "match_approval_vote" &&
-    config.pairingMode !== "faction_bp_battle"
-  ) {
-    return {
-      ok: false,
-      reason: "match_approval_vote can only be enabled alongside faction_bp_battle",
-    };
-  }
-
-  if (
-    config.interactionMode === "guess_connections" &&
-    config.visibilityMode !== "stage_anonymous"
-  ) {
-    return {
-      ok: false,
-      reason: "guess_connections requires stage_anonymous",
-    };
-  }
-
-  if (
-    (config.interactionMode === "cowrite_glossary" ||
-      config.readingMode === "cowrite_postscripts") &&
-    config.pairingMode !== "cowrite_pairing" &&
-    !config.allowMultiAuthorCowrite
-  ) {
-    return {
-      ok: false,
-      reason:
-        "cowrite_glossary and cowrite_postscripts require cowrite_pairing or allowMultiAuthorCowrite",
-    };
-  }
-
-  if (
-    config.readingMode === "aquinas_parallel" &&
-    config.pairingMode !== "derangement_blind_draw" &&
-    !config.hasManualWorkRelations
-  ) {
-    return {
-      ok: false,
-      reason: "aquinas_parallel requires derangement_blind_draw or manual work_relations",
-    };
-  }
-
-  return { ok: true };
+export interface EventCapabilitiesConfigDto {
+  readonly visibilityMode: EventVisibilityMode;
+  readonly allowOfflineKeywordsDisplay?: boolean | undefined;
+  /** Optional `/salon/threads/[id]` Creator Talk summary thread ID (`05 §3.1`, `D75`). */
+  readonly talkSummaryThreadId?: string | null | undefined;
+  readonly pairingMode?: "none" | undefined;
+  readonly credentialMode?: "none" | undefined;
+  readonly readingMode?: "standard" | undefined;
+  readonly interactionMode?: "none" | undefined;
+  readonly ruleSnapshotKind?: null | undefined;
 }
+export type EventCapabilitiesConfigDTO = EventCapabilitiesConfigDto;
 
 export const eventCapabilitiesConfigSchema = z
   .object({
     visibilityMode: z.enum(EVENT_VISIBILITY_MODES),
-    pairingMode: z.enum(EVENT_PAIRING_MODES),
-    credentialMode: z.enum(EVENT_CREDENTIAL_MODES),
-    readingMode: z.enum(EVENT_READING_MODES),
-    interactionMode: z.enum(EVENT_INTERACTION_MODES),
-    allowMultiAuthorCowrite: z.boolean().optional(),
-    hasManualWorkRelations: z.boolean().optional(),
-    ruleSnapshotKind: z.enum(["crisis_traits", "bp_tag_pool"]).nullable().optional(),
+    allowOfflineKeywordsDisplay: z.boolean().optional(),
+    talkSummaryThreadId: z
+      .string()
+      .trim()
+      .min(1)
+      .max(64)
+      .regex(/^[a-zA-Z0-9_-]+$/)
+      .nullable()
+      .optional(),
+    pairingMode: z.literal("none").optional(),
+    credentialMode: z.literal("none").optional(),
+    readingMode: z.literal("standard").optional(),
+    interactionMode: z.literal("none").optional(),
+    ruleSnapshotKind: z.null().optional(),
   })
-  .superRefine((val, ctx) => {
-    const check = validateEventCapabilities(val);
-    if (!check.ok) {
-      ctx.addIssue({ code: "custom", message: check.reason });
-    }
-  });
+  .strict();
 
-export type EventBpSubmissionCardDto =
-  | EventInternalWorkPlaceholderDto
-  | {
-      readonly kind: "work";
-      readonly submissionRef: string;
-      readonly workSlug: string;
-      readonly title: string;
-      readonly byline: PublicWorkBylinesDto;
-      readonly wordCount: number;
-      readonly lockedTagNames: readonly string[];
-      readonly advancementStatus: Exclude<EventAdvancementStatus, "withdrawn">;
-      readonly settlement: {
-        readonly factionKey: FactionKey | null;
-        readonly isCoachAmbush: boolean;
-        readonly awardedPoints: number | null;
-      } | null;
+export function validateEventCapabilities(
+  config: unknown,
+): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  if (
+    typeof config !== "object" ||
+    config === null ||
+    Array.isArray(config) ||
+    Object.getPrototypeOf(config) !== Object.prototype
+  ) {
+    return { ok: false, reason: "capabilities config must be a plain JSON object" };
+  }
+  const parsed = eventCapabilitiesConfigSchema.safeParse(config);
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    return {
+      ok: false,
+      reason: first?.message ?? "Deferred or invalid event capability configuration (V6.0 D73)",
     };
-export type EventBpSubmissionCardDTO = EventBpSubmissionCardDto;
+  }
+  return { ok: true };
+}
 
 /**
- * Full view payload for `/events/[slug]` dual-faction Tag BP battle board (`05 §3.2`, `D30`, `D39`, `D54`, `D59`).
- * Never exposes `voter_user_id`, blind `faction_key`, `is_coach_ambush`, `created_at`, or exact `initial_submitted_at`.
+ * Node in the 7-step sticky vertical `CycleWheel` (`>= 1024px`) and narrow `EditionStrip` (`< 1024px`) (`05 §3.1`, `D71`, `D74`).
  */
-export interface EventBpBoardDto {
+export interface CycleWheelItemDto {
+  readonly slug: string;
+  readonly href: string;
+  readonly category: EventCategory;
+  /** Main display glyph: `"10"` / `"09"` for PowlShaw editions, or season character `"冬"` / `"夏"` for events. */
+  readonly primaryGlyph: string;
+  /** Optional two-digit superscript year (`"26"`, `"25"`) for seasonal events. */
+  readonly superscriptYear: string | null;
+  readonly accessibleLabel: string;
+  readonly status: EventStatus;
+  readonly isCurrent: boolean;
+}
+export type CycleWheelItemDTO = CycleWheelItemDto;
+
+export interface EventVolumeSectionDto {
+  readonly sectionKey: string;
+  readonly roundCode: string | null;
+  readonly title: string;
+  readonly trackVariant: TrackVariant;
+  readonly entries: readonly WorkIndexListEntryDto[];
+}
+export type EventVolumeSectionDTO = EventVolumeSectionDto;
+
+/**
+ * Continuous single-page volume payload for `/powlshaw/[edition]` and `/events/[slug]` (`05 §3.1`).
+ */
+export interface EventVolumeViewDto {
   readonly event: EventDto;
-  readonly parentEvent: { readonly slug: string; readonly title: string } | null;
-  readonly siblingRounds: readonly {
-    readonly slug: string;
-    readonly roundCode: string | null;
-    readonly title: string;
-    readonly status: EventStatus;
-  }[];
-  readonly palettePair: FactionPalettePair;
-  readonly factions: {
-    readonly factionA: {
-      readonly key: "faction_a";
-      readonly name: string;
-      readonly coachAliases: readonly string[];
-      readonly memberAliases: readonly string[];
-      readonly settledTotalScore: number;
-    };
-    readonly factionB: {
-      readonly key: "faction_b";
-      readonly name: string;
-      readonly coachAliases: readonly string[];
-      readonly memberAliases: readonly string[];
-      readonly settledTotalScore: number;
-    };
-  };
-  readonly hasUnsettledCurrentRound: boolean;
-  readonly tagPool: {
-    readonly versionTag: string;
-    readonly categories: readonly {
-      readonly name: string;
-      readonly tags: readonly {
-        readonly name: string;
-        readonly description: string;
-        readonly status: "available" | "exhausted" | "disabled";
-        readonly consumedByGroupCode: string | null;
-      }[];
-    }[];
-  } | null;
-  readonly matchGroups: readonly {
-    readonly groupCode: string;
-    readonly title: string;
-    readonly isSettled: boolean;
-    readonly rosterSlots: readonly EventRosterSlotDto[];
-    readonly bpLog: EventBpLogDto | null;
-    readonly submissions: readonly EventBpSubmissionCardDto[];
-  }[];
-  readonly outOfCompEntries: readonly WorkIndexListEntryDto[];
-  readonly ritualWindow: {
-    readonly allowActiveRituals: boolean;
-    readonly windowKey: string;
-  };
+  readonly wheelItems: readonly CycleWheelItemDto[];
+  readonly keywords: readonly string[];
+  readonly sections: readonly EventVolumeSectionDto[];
+  readonly reviewsHref: string | null;
+  readonly reviewCount: number;
+  readonly anthologyWorkSlugs: readonly string[];
 }
-export type EventBpBoardDTO = EventBpBoardDto;
+export type EventVolumeViewDTO = EventVolumeViewDto;
 
-export interface EventVoteCountsResponseDto {
+// ---------------------------------------------------------------------------
+// 06 · Independent First-Class Reviews (/reviews & /reviews/[eventSlug])
+// ---------------------------------------------------------------------------
+
+export interface ReviewsIndexItemDto {
   readonly eventSlug: string;
-  readonly votingOpen: boolean;
-  readonly counts: readonly EventMatchVoteCountDto[];
+  readonly eventTitle: string;
+  readonly category: EventCategory;
+  readonly displayCode: string;
+  readonly status: EventStatus;
+  readonly workCount: number;
+  readonly reviewCount: number;
+  readonly longReviewCount: number;
+  readonly href: string;
 }
-export type EventVoteCountsResponseDTO = EventVoteCountsResponseDto;
+export type ReviewsIndexItemDTO = ReviewsIndexItemDto;
 
-// ---------------------------------------------------------------------------
-// 06 · Three-Perspective Review Matrix & Askbox Composite DTOs
-// ---------------------------------------------------------------------------
+/**
+ * Overview payload for `/reviews` (`06 §3.1`, `D74`).
+ */
+export interface ReviewsIndexViewDto {
+  readonly mainEvents: readonly ReviewsIndexItemDto[];
+  readonly specialEvents: readonly ReviewsIndexItemDto[];
+}
+export type ReviewsIndexViewDTO = ReviewsIndexViewDto;
 
 export interface ReviewMatrixCellDto {
   readonly reviewRef: string;
   readonly density: "none" | "short" | "long";
   readonly passVote: ReviewPassVote | null;
-  readonly excerpt120: string;
+  readonly excerpt85: string;
 }
 export type ReviewMatrixCellDTO = ReviewMatrixCellDto;
 
@@ -799,7 +728,7 @@ export interface ReviewMatrixRowDto {
         readonly title: string;
         readonly byline: PublicWorkBylinesDto;
       };
-  readonly cellsByJudgeRef: Readonly<Record<string, ReviewMatrixCellDto>>;
+  readonly cellsByReviewerKey: Readonly<Record<string, ReviewMatrixCellDto>>;
   readonly voteSummary: {
     readonly passCount: number;
     readonly failCount: number;
@@ -808,19 +737,29 @@ export interface ReviewMatrixRowDto {
 }
 export type ReviewMatrixRowDTO = ReviewMatrixRowDto;
 
+/**
+ * Single review entry for 2D Silk Canvas and Book Reader modes (`06 §3.1`, `06 §4 R1`).
+ * Never exposes `reviewer_user_id`; `judgeAuthorLink` is non-null ONLY when explicitly bound to a public profile.
+ */
 export interface ReviewEntryViewDto {
   readonly reviewRef: string;
-  readonly judgeRef: string;
-  readonly judgePersonaAlias: string;
+  /** Grouping key for silk trail highlighting (never a user ID!). */
+  readonly reviewerTrailKey: string;
+  readonly judgeDisplayName: string;
+  readonly isBoundJudge: boolean;
   readonly judgeAuthorLink: PublicAuthorLinkDto | null;
   readonly publishedDateLabel: string;
   readonly bodyHtml: string;
+  readonly excerpt60To85: string;
+  readonly netWordCount: number;
   readonly isLongReview: boolean;
+  readonly canVerticalShort: boolean;
   readonly passVote: ReviewPassVote | null;
+  readonly isEditableByViewer: boolean;
   readonly outgoingCitations: readonly {
     readonly citationRef: string;
     readonly targetReviewRef: string | null;
-    readonly targetJudgeAlias: string | null;
+    readonly targetJudgeDisplayName: string | null;
     readonly targetWorkSlug: string | null;
     readonly targetWorkTitle: string | null;
     readonly citation: ReviewCitationDto;
@@ -828,7 +767,7 @@ export interface ReviewEntryViewDto {
   readonly incomingCitations: readonly {
     readonly citationRef: string;
     readonly fromReviewRef: string;
-    readonly fromJudgeAlias: string;
+    readonly fromJudgeDisplayName: string;
     readonly fromWorkSlug: string | null;
     readonly fromWorkTitle: string | null;
     readonly quotedExcerpt: string;
@@ -851,6 +790,13 @@ export interface ReviewEntryViewDto {
 }
 export type ReviewEntryViewDTO = ReviewEntryViewDto;
 
+export interface ReviewHotCitedParagraphDto {
+  readonly paragraphIndex: number;
+  readonly citationCount: number;
+  readonly sampleExcerpt: string;
+}
+export type ReviewHotCitedParagraphDTO = ReviewHotCitedParagraphDto;
+
 export interface ReviewWorkGroupDto {
   readonly groupKey: string;
   readonly work:
@@ -864,17 +810,22 @@ export interface ReviewWorkGroupDto {
         readonly byline: PublicWorkBylinesDto;
         readonly reviewCount: number;
       };
+  /** Paragraphs cited by `>= 2` reviewers in this round (`06 §3.1`, `D75`). */
+  readonly hotCitedParagraphs: readonly ReviewHotCitedParagraphDto[];
   readonly reviews: readonly ReviewEntryViewDto[];
 }
 export type ReviewWorkGroupDTO = ReviewWorkGroupDto;
 
 /**
- * Composite view DTO for `/events/[slug]/reviews` (`06 §3.1`, `06 §6`).
- * Supports equal-height `<Suspense>` SSR merge for `members_only` items and grouped lazy loading (`< 4.5 MB`).
+ * Dual-mode composite DTO for `/reviews/[eventSlug]` (`06 §3.1`, `06 §6`, `D71`, `D74`).
+ * - Desktop `>= 1024px` defaults to 2D Silk Canvas; `< 1024px` defaults to Magazine Reader;
+ * - Write-review CTA is strictly rendered only when `viewerState?.canWriteReview === true` (null for guests);
+ * - Anti-conformity folding is active when `isBeforeReviewDeadline` and viewer has not submitted for a given work.
  */
-export interface ReviewMatrixViewDto {
+export interface ReviewEventViewDto {
   readonly event: EventDto;
   readonly enablePassTicket: boolean;
+  readonly isBeforeReviewDeadline: boolean;
   readonly tracks: readonly {
     readonly slug: string;
     readonly name: string;
@@ -884,9 +835,9 @@ export interface ReviewMatrixViewDto {
     readonly reviewCount: number;
   }[];
   readonly activeTrackSlug: string;
-  readonly judges: readonly {
-    readonly judgeRef: string;
-    readonly judgePersonaAlias: string;
+  readonly reviewerTrails: readonly {
+    readonly reviewerTrailKey: string;
+    readonly judgeDisplayName: string;
     readonly authorLink: PublicAuthorLinkDto | null;
     readonly reviewCount: number;
   }[];
@@ -895,16 +846,17 @@ export interface ReviewMatrixViewDto {
   readonly teaRoomReviews: readonly ReviewEntryViewDto[];
   readonly nextCursor: string | null;
   readonly viewerState: {
-    readonly isEnrolledJudge: boolean;
-    readonly myJudgeRef: string | null;
+    readonly canWriteReview: boolean;
+    readonly submittedWorkSlugs: readonly string[];
     readonly mySelfWorkSlugs: readonly string[];
     readonly mySecondedReviewRefs: readonly string[];
+    readonly myEditableReviewRefs: readonly string[];
   } | null;
 }
-export type ReviewMatrixViewDTO = ReviewMatrixViewDto;
+export type ReviewEventViewDTO = ReviewEventViewDto;
 
 // ---------------------------------------------------------------------------
-// 07 · Dual-Track Co-Reading & Three-Column Reading Workbench DTOs
+// 07 · Dual-Track Co-Reading & Single-Column Overlay Reading Room DTOs
 // ---------------------------------------------------------------------------
 
 export interface MarginBubbleViewDto {
@@ -912,6 +864,8 @@ export interface MarginBubbleViewDto {
   readonly displayName: string;
   readonly authorSlug: string | null;
   readonly isMine: boolean;
+  /** True when `anchor.paragraphIndex === CHAPTER_NOTE_PARAGRAPH_INDEX (-1)` (`07 §3.3`, `D75`). */
+  readonly isChapterNote: boolean;
   readonly visibility: "co_reading_shared" | "private_self";
   readonly anchor: {
     readonly paragraphIndex: number;
@@ -945,14 +899,16 @@ export interface MarginBubbleViewDto {
 export type MarginBubbleViewDTO = MarginBubbleViewDto;
 
 /**
- * Public cached overview for `/reading/[slug]` (`07 §3.2`, `07 §6`).
- * Strictly excludes member names and individual progress rows from public cache!
+ * Public cached overview for `/reading` and `/reading/[slug]` (`07 §3.2`, `07 §6`).
+ * Strictly excludes member names and individual progress rows from public cache.
  */
 export interface ReadingBookOverviewDto {
   readonly book: PublicReadingBookDto;
+  readonly issueLabel: string | null;
   readonly totalChapters: number;
   readonly enrolledMemberCount: number;
   readonly totalSharedBubblesCount: number;
+  readonly totalEssaysCount: number;
   readonly essays: readonly {
     readonly essayRef: string;
     readonly author: PublicAuthorLinkDto;
@@ -993,7 +949,7 @@ export interface ReadingTocChapterDto {
 export type ReadingTocChapterDTO = ReadingTocChapterDto;
 
 /**
- * Composite view DTO for `/reading/[slug]/[chapter]` three-column workbench (`07 §3.3`, `P0-09`).
+ * Composite view DTO for `/reading/[slug]/[chapter]` single-column overlay reading room (`07 §3.3`, `D71`).
  */
 export interface ReadingWorkbenchDto {
   readonly book: {
@@ -1030,7 +986,7 @@ export interface ReadingWorkbenchDto {
 export type ReadingWorkbenchDTO = ReadingWorkbenchDto;
 
 /**
- * Helper to project TOC chapters while strictly masking future bubble density dots under spoiler lock (`07 §3.3`).
+ * Helper to project TOC chapters while strictly masking future bubble density counts under spoiler lock (`07 §3.3`).
  */
 export function maskSpoilerChapterDensity(
   chapters: readonly {
@@ -1064,68 +1020,92 @@ export function maskSpoilerChapterDensity(
 }
 
 // ---------------------------------------------------------------------------
-// 08 · Salon Stream & Lore Co-Creation Hall Composite DTOs
+// 08 · Salon (NOTES / THREADS) & Static Lab Hall (/lab) Composite DTOs
 // ---------------------------------------------------------------------------
 
-export interface SalonFeedViewDto {
-  readonly activePrefix: SalonPostRow["prefix_tag"] | "all";
-  readonly sort: "activity" | "created";
-  readonly items: readonly {
-    readonly postRef: string;
-    readonly visibility: SalonPostRow["visibility"];
-    readonly post: PublicSalonPostDto;
-    readonly collapsedReason: string | null;
-    readonly canEdit: boolean;
-    readonly canDelete: boolean;
-    readonly replies: readonly {
-      readonly replyRef: string;
-      readonly reply: PublicSalonReplyDto;
-      readonly postedOn: string;
-      readonly canDelete: boolean;
-    }[];
-  }[];
-  readonly nextCursor: string | null;
-}
-export type SalonFeedViewDTO = SalonFeedViewDto;
+export const SALON_THREADS_SMART_FILTERS = ["all", "single_work", "anthology", "free"] as const;
+export type SalonThreadsSmartFilter = (typeof SALON_THREADS_SMART_FILTERS)[number];
 
-export interface LoreTreeItemDto {
-  readonly slug: string;
-  readonly title: string;
-  readonly canonTier: LoreEntryRow["canon_tier"];
-  readonly children: readonly LoreTreeItemDto[];
+export interface SalonPostListItemDto {
+  readonly postRef: string;
+  readonly visibility: SalonPostRow["visibility"];
+  readonly post: PublicSalonPostDto;
+  readonly collapsedReason: string | null;
+  readonly canEdit: boolean;
+  readonly canDelete: boolean;
+  /** True when `referencedWorks.length >= 3` (activates one-click anthology trigger, `08 §3.1`, `D71`). */
+  readonly hasAnthologyBundle: boolean;
+  readonly replies: readonly {
+    readonly floorNumber: number;
+    readonly replyRef: string;
+    readonly reply: PublicSalonReplyDto;
+    readonly isOriginalPoster: boolean;
+    readonly postedOn: string;
+    readonly canDelete: boolean;
+  }[];
 }
-export type LoreTreeItemDTO = LoreTreeItemDto;
+export type SalonPostListItemDTO = SalonPostListItemDto;
 
 /**
- * Single-layer hover preview card for `[[词名]]` wikilinks (`08 §4 R3`).
- * Plain text excerpt only — never contains nested wikilinks to prevent mutual recursion.
+ * Dual-cabin portal DTO for `/salon` (`08 §3.1`: 5-col `NOTES` + 7-col `THREADS`).
  */
-export interface LoreLinkPreviewDto {
-  readonly slug: string;
-  readonly title: string;
-  readonly canonTier: LoreEntryRow["canon_tier"];
-  readonly plainExcerpt120: string;
-  readonly hasSpoilerFold: boolean;
+export interface SalonPortalViewDto {
+  readonly latestNotes: readonly SalonPostListItemDto[];
+  readonly latestThreads: readonly SalonPostListItemDto[];
 }
-export type LoreLinkPreviewDTO = LoreLinkPreviewDto;
+export type SalonPortalViewDTO = SalonPortalViewDto;
 
-export interface LoreEntryViewDto {
-  readonly universe: {
-    readonly slug: string;
-    readonly name: string;
-    readonly visibilityState: LoreUniverseRow["visibility_state"];
-  };
-  readonly tree: readonly LoreTreeItemDto[];
-  readonly entry: PublicLoreEntryDto & {
-    readonly contentHtml: string;
-    readonly aliases: readonly string[];
-    readonly editPolicy: LoreEntryRow["edit_policy"];
-    readonly version: number;
-    readonly updatedDateLabel: string;
-    readonly allowCanonStampRitual: boolean;
-  };
-  readonly linkPreviews: Readonly<Record<string, LoreLinkPreviewDto>>;
-  readonly backlinkWorks: readonly WorkIndexListEntryDto[];
-  readonly canEdit: boolean;
+/**
+ * Dedicated `/salon/notes` micro-stream DTO with monthly timeline rail (`08 §3.2`).
+ */
+export interface SalonNotesViewDto {
+  readonly activeMonth: string | null;
+  readonly monthlyCounts: readonly {
+    readonly yearMonth: string;
+    readonly count: number;
+  }[];
+  readonly items: readonly SalonPostListItemDto[];
+  readonly nextCursor: string | null;
 }
-export type LoreEntryViewDTO = LoreEntryViewDto;
+export type SalonNotesViewDTO = SalonNotesViewDto;
+
+/**
+ * Dedicated `/salon/threads` catalog DTO (`08 §3.3`).
+ */
+export interface SalonThreadsViewDto {
+  readonly smartFilter: SalonThreadsSmartFilter;
+  readonly sort: "activity" | "created";
+  readonly items: readonly SalonPostListItemDto[];
+  readonly nextCursor: string | null;
+}
+export type SalonThreadsViewDTO = SalonThreadsViewDto;
+
+/**
+ * Thread detail DTO for `/salon/threads/[id]` (`08 §3.3`: `#01/#02` floors, quote-selection, OP-only filter).
+ */
+export interface SalonThreadDetailViewDto {
+  readonly item: SalonPostListItemDto;
+  readonly singleWorkCard: SalonWorkMicroCardDto | null;
+  readonly anthologyWorks: readonly SalonWorkMicroCardDto[];
+}
+export type SalonThreadDetailViewDTO = SalonThreadDetailViewDto;
+
+/**
+ * Static non-clickable catalog item on `/lab` (`08 §3.4`, `D73`).
+ */
+export interface LabCatalogItemDto {
+  readonly id: LabCatalogId;
+  readonly title: string;
+  readonly lead: string;
+  readonly status: LabCatalogStatus;
+  readonly statusLabel: string;
+}
+export type LabCatalogItemDTO = LabCatalogItemDto;
+
+export interface LabHallViewDto {
+  readonly eyebrow: string;
+  readonly title: string;
+  readonly lead: string;
+  readonly items: readonly LabCatalogItemDto[];
+}
+export type LabHallViewDTO = LabHallViewDto;

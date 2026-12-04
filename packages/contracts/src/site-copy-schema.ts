@@ -1,5 +1,5 @@
 /**
- * Canonical schema for D67 two-layer site copy dictionary (`apps/web/src/config/site-copy.ts`
+ * Canonical V6.0 schema for D67 two-layer site copy dictionary (`apps/web/src/config/site-copy.ts`
  * + `site_settings['site.copy_overrides']`).
  *
  * `CopyOverrideKey` is strictly auto-derived from the leaf dot-paths of `SiteCopyCatalog`.
@@ -13,35 +13,46 @@ export interface SiteCopyCatalog {
     readonly sealAriaLabel: string;
     readonly primaryActionLabel: string;
     readonly secondaryActionLabel: string;
-    readonly colophonTemplate: string;
+    readonly colophonLabel: string;
     readonly themeLightLabel: string;
     readonly themeDarkLabel: string;
     readonly themeSwitchAriaLabel: string;
+    readonly paperSelectorTitle: string;
+    readonly paperWashi: string;
+    readonly paperPorcelain: string;
+    readonly paperDawn: string;
+    readonly paperGallery: string;
+    readonly audioToggleAriaLabel: string;
   };
   readonly chrome: {
     readonly siteTitle: string;
     readonly siteDescription: string;
-    readonly eyebrow: {
-      readonly activeEventPrefix: string;
-      readonly offseasonTemplate: string;
-      readonly wanderLink: string;
-      readonly themeToggle: string;
+    readonly topbar: {
+      readonly estLabel: string;
+      readonly themeToggleAria: string;
       readonly themeLightFull: string;
       readonly themeDarkFull: string;
+      readonly paperSectionLabel: string;
+      readonly accountMenuProfile: string;
+      readonly accountMenuUpload: string;
+      readonly accountMenuDrawer: string;
+      readonly accountMenuManage: string;
     };
     readonly nav: {
       readonly brandHomeAriaLabel: string;
       readonly powlshaw: string;
       readonly events: string;
       readonly reading: string;
+      readonly lab: string;
+      readonly reviews: string;
       readonly salon: string;
-      readonly lore: string;
-      readonly archive: string;
+      readonly wander: string;
       readonly search: string;
-      readonly searchCompact: string;
+      readonly searchShortcutMac: string;
+      readonly searchShortcutOther: string;
       readonly inbox: string;
       readonly inboxUnreadTemplate: string;
-      readonly desk: string;
+      readonly upload: string;
       readonly login: string;
       readonly logout: string;
       readonly mobileDrawerOpen: string;
@@ -76,23 +87,22 @@ export interface SiteCopyCatalog {
       readonly dangerPrefix: string;
     };
     readonly glyphs: {
+      readonly trackLiterary: string;
       readonly trackFantasy: string;
       readonly trackScifi: string;
       readonly trackOutOfComp: string;
       readonly trackSpecial: string;
       readonly trackTeaRoom: string;
       readonly trackAriaTemplate: string;
-      readonly factionAriaTemplate: string;
       readonly stampNew: string;
       readonly stampUpdated: string;
       readonly stampFinalist: string;
-      readonly stampCanon: string;
-      readonly stampApocrypha: string;
     };
     readonly colophon: {
       readonly foundedLabel: string;
-      readonly statsTemplate: string;
-      readonly acknowledgementNote: string;
+      readonly line1: string;
+      readonly line2: string;
+      readonly line3: string;
       readonly rssLabel: string;
       readonly aboutLabel: string;
       readonly backToPrologue: string;
@@ -105,7 +115,6 @@ export interface SiteCopyCatalog {
       readonly groupAuthors: string;
       readonly groupReviews: string;
       readonly groupEssays: string;
-      readonly groupLore: string;
       readonly groupSalon: string;
       readonly groupBookChapters: string;
       readonly groupMyBubbles: string;
@@ -125,7 +134,6 @@ export interface SiteCopyCatalog {
       readonly enterDirectoryLink: string;
       readonly enterReviewsLink: string;
       readonly enterAskboxLink: string;
-      readonly clockLabel: string;
       readonly clockFallbackQuote: string;
       readonly recentWorksEyebrow: string;
       readonly viewAllWorksLink: string;
@@ -134,31 +142,55 @@ export interface SiteCopyCatalog {
       readonly chronicleSpecialLabel: string;
       readonly bulletinsEyebrow: string;
       readonly bulletinPinnedBadge: string;
+      readonly bulletinExpandAction: string;
+      readonly bulletinCollapseAction: string;
     };
     readonly wander: {
       readonly eyebrow: string;
       readonly title: string;
       readonly lead: string;
-      readonly callSlipHeader: string;
-      readonly openFullWork: string;
-      readonly drawNextCard: string;
-      readonly filterAll: string;
-      readonly filterShort: string;
-      readonly filterMediumLong: string;
-      readonly filterFantasy: string;
-      readonly filterScifi: string;
-      readonly filterSpecial: string;
-      readonly deckReshuffledNotice: string;
-      readonly almanacTitle: string;
-      readonly suitableLabel: string;
-      readonly avoidLabel: string;
-      readonly practicePromptLabel: string;
-      readonly drawPracticeWords: string;
+      readonly drawAction: string;
+      readonly drawPoolAll: string;
+      readonly drawPoolWorks: string;
+      readonly drawPoolReviews: string;
+      readonly drawPoolEtchings: string;
+      readonly shuffleRoomAction: string;
+      readonly arrangeRoomAction: string;
+      readonly addNoteAction: string;
+      readonly addNoteDialogTitle: string;
+      readonly addNotePlaceholder: string;
+      readonly gridToggleLabel: string;
+      readonly marqueeSelectHint: string;
+      readonly tiltHandleHint: string;
+      readonly maxBlocksReachedNotice: string;
+      readonly exportPostcardAction: string;
+      readonly exportCanvasAction: string;
+      readonly copyShareLinkAction: string;
+      readonly shareLinkCopiedNotice: string;
+      readonly hashTooLongNotice: string;
+      readonly trayHeading: string;
+      readonly sendToRoomAction: string;
+      readonly openOriginalWork: string;
+      readonly axisMaterialBare: string;
+      readonly axisMaterialSheet: string;
+      readonly axisMaterialFrame: string;
+      readonly axisScaleNote: string;
+      readonly axisScaleBody: string;
+      readonly axisScalePull: string;
+      readonly axisInkPrimary: string;
+      readonly axisInkMuted: string;
+      readonly axisOrientHorizontal: string;
+      readonly axisOrientVertical: string;
+      readonly axisRotateReset: string;
+      readonly axisPinAction: string;
+      readonly axisLinkSilkAction: string;
+      readonly axisRemoveAction: string;
     };
-    readonly archive: {
+    readonly search: {
       readonly eyebrow: string;
       readonly title: string;
       readonly lead: string;
+      readonly queryPlaceholder: string;
       readonly tabTable: string;
       readonly tabTimeline: string;
       readonly sortLabel: string;
@@ -170,6 +202,7 @@ export interface SiteCopyCatalog {
       readonly sortEditionAsc: string;
       readonly includeFilterLabel: string;
       readonly excludeFilterLabel: string;
+      readonly motifTagFilterLabel: string;
       readonly resetFilters: string;
       readonly conflictExcludeWinsNotice: string;
       readonly loadMore: string;
@@ -217,7 +250,7 @@ export interface SiteCopyCatalog {
       readonly newPasswordLabel: string;
       readonly resetSubmit: string;
     };
-    readonly authorStudy: {
+    readonly authorProfile: {
       readonly eyebrow: string;
       readonly tabOverview: string;
       readonly tabWorks: string;
@@ -229,9 +262,11 @@ export interface SiteCopyCatalog {
       readonly privateDrawerEntry: string;
       readonly viewGridWall: string;
       readonly viewTextList: string;
+      readonly askboxComposeLink: string;
     };
     readonly work: {
       readonly wordCountTemplate: string;
+      readonly motifTagLabel: string;
       readonly bgmBoxTrigger: string;
       readonly prevChapter: string;
       readonly chapterDirectory: string;
@@ -245,7 +280,21 @@ export interface SiteCopyCatalog {
       readonly markMemoPlaceholder: string;
       readonly markPublicLabel: string;
       readonly markSaveAction: string;
-      readonly eventReviewsBanner: string;
+      readonly backlinksHeading: string;
+      readonly backlinkVolumeLabel: string;
+      readonly backlinkReviewsTemplate: string;
+      readonly backlinkSalonHeading: string;
+      readonly viewSkinSourceAction: string;
+      readonly viewSkinSourceTitle: string;
+      readonly skinArtistNoteHeading: string;
+      readonly prevWorkInVolume: string;
+      readonly nextWorkInVolume: string;
+      readonly randomWalkAction: string;
+      readonly addToBasketAction: string;
+      readonly skinGroupEditorial: string;
+      readonly skinGroupPoetry: string;
+      readonly skinGroupDossier: string;
+      readonly skinGroupMultimodal: string;
       readonly commentsHeading: string;
       readonly commentPlaceholder: string;
       readonly commentSubmit: string;
@@ -261,48 +310,58 @@ export interface SiteCopyCatalog {
       readonly eyebrow: string;
       readonly title: string;
       readonly lead: string;
-      readonly currentRoundHeading: string;
+      readonly wheelAriaLabel: string;
       readonly ruleGen1To3: string;
       readonly ruleGen4: string;
       readonly ruleGen5Plus: string;
+      readonly ruleGen10Plus: string;
       readonly enterReviewsLink: string;
       readonly enterAskboxLink: string;
+      readonly enterTalkSummaryLink: string;
       readonly addEditionToBasket: string;
     };
     readonly events: {
       readonly eyebrow: string;
       readonly title: string;
       readonly lead: string;
+      readonly wheelAriaLabel: string;
       readonly statusPrep: string;
       readonly statusWriting: string;
       readonly statusReview: string;
       readonly statusTalk: string;
       readonly statusArchived: string;
-      readonly overviewAndPoolTab: string;
-      readonly sandboxModeToggle: string;
-      readonly sandboxReadonlyNotice: string;
-      readonly sandboxReplayReveal: string;
       readonly errataSectionTitle: string;
+      readonly enterTalkSummaryLink: string;
       readonly blindImmediateDisclaimer: string;
-      readonly probeReferenceHint: string;
-      readonly bpPendingRevealScore: string;
-      readonly bpTagPoolTrigger: string;
-      readonly bpTagAvailable: string;
-      readonly bpTagExhausted: string;
-      readonly bpVoteApprove: string;
-      readonly bpVotesReadonlySuffix: string;
-      readonly bpCoachAmbushStamp: string;
-      readonly cowritePostscriptsHeading: string;
-      readonly parallelReaderHeading: string;
+      readonly addVolumeToBasket: string;
     };
     readonly reviews: {
       readonly eyebrow: string;
+      readonly overviewTitle: string;
+      readonly overviewLead: string;
+      readonly groupMainEvents: string;
+      readonly groupSpecialEvents: string;
       readonly titleSuffix: string;
+      readonly modeSilkCanvas: string;
+      readonly modeBookReader: string;
+      readonly allTrailsLabel: string;
+      readonly toggleVerticalShortOn: string;
+      readonly toggleVerticalShortOff: string;
+      readonly writeReviewAction: string;
+      readonly writeReviewTitleTemplate: string;
+      readonly freeAliasHint: string;
+      readonly freeAliasPlaceholder: string;
+      readonly swapAliasAction: string;
+      readonly bindProfileOption: string;
+      readonly compareOriginalAction: string;
+      readonly promptDimensionsTrigger: string;
+      readonly promptDimensionsList: string;
+      readonly hotCitedParagraphsTemplate: string;
+      readonly submitReviewAction: string;
+      readonly antiConformityFoldTemplate: string;
+      readonly expandPeerReviewsAction: string;
       readonly matrixDrawerTrigger: string;
       readonly matrixStatsTemplate: string;
-      readonly viewByWork: string;
-      readonly viewByJudge: string;
-      readonly viewWideTable: string;
       readonly filterAll: string;
       readonly filterLongOnly: string;
       readonly filterCitedOrSeconded: string;
@@ -339,19 +398,28 @@ export interface SiteCopyCatalog {
       readonly statusActive: string;
       readonly statusConcluded: string;
       readonly enrollAction: string;
+      readonly enrollDialogTitle: string;
+      readonly enrollSpoilerLockLabel: string;
       readonly continueReadingAction: string;
       readonly publicEnrolledCountTemplate: string;
       readonly scheduleHeading: string;
       readonly progressMatrixTitle: string;
+      readonly tocDrawerTrigger: string;
+      readonly notesDrawerTrigger: string;
+      readonly spoilerLockedChapterLabel: string;
       readonly essaysHeading: string;
       readonly writeEssayAction: string;
       readonly essaySpoilerFoldTemplate: string;
-      readonly tabNotesOnDemand: string;
-      readonly tabNotesStream: string;
       readonly filterAllPartners: string;
       readonly filterMineOnly: string;
+      readonly chapterNotesHeading: string;
+      readonly chapterNoteModeLabel: string;
+      readonly quoteBubbleModeLabel: string;
+      readonly chapterNotePlaceholder: string;
+      readonly forwardMarkConfirmTemplate: string;
       readonly bubbleSharedOption: string;
       readonly bubblePrivateOption: string;
+      readonly bubbleSubmitAction: string;
       readonly reactionClever: string;
       readonly reactionAgree: string;
       readonly withdrawnBubblePlaceholder: string;
@@ -365,38 +433,57 @@ export interface SiteCopyCatalog {
       readonly eyebrow: string;
       readonly title: string;
       readonly lead: string;
-      readonly tabAll: string;
-      readonly tabChat: string;
-      readonly tabJournal: string;
-      readonly tabQuote: string;
-      readonly tabProposal: string;
+      readonly notesHeading: string;
+      readonly threadsHeading: string;
+      readonly backToPortal: string;
+      readonly enterNotesAction: string;
+      readonly enterThreadsAction: string;
+      readonly filterAll: string;
+      readonly filterSingleWork: string;
+      readonly filterAnthology: string;
+      readonly filterFree: string;
       readonly sortByActivity: string;
       readonly sortByCreated: string;
-      readonly newPostAction: string;
+      readonly newNotePlaceholder: string;
+      readonly publishNoteAction: string;
+      readonly newThreadAction: string;
+      readonly onlyOpToggle: string;
+      readonly quoteSelectionAction: string;
+      readonly replyFloorTemplate: string;
+      readonly workMentionPrefix: string;
+      readonly workMicroCardPrefix: string;
+      readonly sendHighlightToNotesAction: string;
+      readonly threadBibliographyHeading: string;
+      readonly anthologyAutoTriggerTemplate: string;
       readonly proposalOpenBadge: string;
       readonly proposalAdoptedBadge: string;
       readonly proposalArchivedBadge: string;
       readonly pinnedBadge: string;
       readonly editedSuffix: string;
       readonly collapsedExpandAction: string;
-      readonly quoteOpenWorkAction: string;
       readonly deletePostDanger: string;
       readonly deletedPostPlaceholder: string;
     };
-    readonly lore: {
+    readonly lab: {
       readonly eyebrow: string;
       readonly title: string;
       readonly lead: string;
-      readonly teaserEyebrow: string;
-      readonly teaserTitle: string;
-      readonly teaserDescription: string;
-      readonly teaserBackHome: string;
-      readonly archivedReadonlyBadge: string;
-      readonly infoboxHeading: string;
-      readonly revisionsTrigger: string;
-      readonly backlinksHeading: string;
-      readonly missingWikilinkHint: string;
-      readonly previewSpoilerFold: string;
+      readonly statusComingSoon: string;
+      readonly statusPlanning: string;
+      readonly itemLoreTitle: string;
+      readonly itemLoreLead: string;
+      readonly itemCrisisTitle: string;
+      readonly itemCrisisLead: string;
+      readonly itemExchangeTitle: string;
+      readonly itemExchangeLead: string;
+      readonly itemRelayTitle: string;
+      readonly itemRelayLead: string;
+      readonly itemMapTitle: string;
+      readonly itemMapLead: string;
+      readonly itemBpTitle: string;
+      readonly itemBpLead: string;
+      readonly itemPawlkmonTitle: string;
+      readonly itemPawlkmonLead: string;
     };
     readonly inbox: {
       readonly eyebrow: string;
@@ -426,6 +513,8 @@ export interface SiteCopyCatalog {
       readonly modeSplit: string;
       readonly structureSingle: string;
       readonly structureMultiChapter: string;
+      readonly motifTagLabel: string;
+      readonly motifTagPlaceholder: string;
       readonly autosaveSavedHint: string;
       readonly autosaveSavingHint: string;
       readonly importDocxOrMdHint: string;
@@ -436,6 +525,7 @@ export interface SiteCopyCatalog {
       readonly imagePaperizeLabel: string;
       readonly panePresets: string;
       readonly paneCustomCss: string;
+      readonly shareCustomCssSourceLabel: string;
       readonly paneAttachments: string;
       readonly paneRevisions: string;
       readonly colorFollowSite: string;
@@ -475,9 +565,7 @@ export interface SiteCopyCatalog {
       readonly exportEditorWorkbook: string;
       readonly importEditorWorkbook: string;
       readonly confirmAdvancementTitle: string;
-      readonly bpSettlementTitle: string;
-      readonly tieOrWalkoverBadge: string;
-      readonly confirmRevealAndSettleDanger: string;
+      readonly confirmRevealDanger: string;
     };
     readonly admin: {
       readonly title: string;
@@ -492,33 +580,34 @@ export interface SiteCopyCatalog {
       readonly readingEmergencyTakedownDanger: string;
       readonly copyOverridesHeading: string;
       readonly epigraphPoolHeading: string;
+      readonly prologueAudioHeading: string;
+      readonly wanderEtchingPoolHeading: string;
       readonly bulletinsAndCharterHeading: string;
-      readonly loreGovernanceHeading: string;
     };
   };
   readonly empty: {
-    readonly authorStudyPreparing: string;
+    readonly authorProfilePreparing: string;
     readonly authorWorks: string;
     readonly authorReviews: string;
     readonly authorReading: string;
     readonly authorAskbox: string;
     readonly homeRecentWorks: string;
     readonly homeBulletins: string;
-    readonly wanderFiltered: string;
-    readonly archiveFiltered: string;
+    readonly wanderEmptyRoom: string;
+    readonly searchFiltered: string;
     readonly searchNoResultsTemplate: string;
-    readonly searchGoArchiveAction: string;
     readonly searchClearAction: string;
     readonly workComments: string;
     readonly eventTrackSubmissions: string;
+    readonly reviewsOverview: string;
+    readonly reviewsEventEmpty: string;
     readonly reviewsFiltered: string;
     readonly askboxPublic: string;
     readonly readingBooks: string;
     readonly readingEssays: string;
     readonly readingChapterBubbles: string;
-    readonly salonFeed: string;
-    readonly loreUniverseEntries: string;
-    readonly loreEntryBacklinks: string;
+    readonly salonNotes: string;
+    readonly salonThreads: string;
     readonly inboxNotifications: string;
     readonly drawerDrafts: string;
     readonly drawerHighlights: string;
@@ -547,11 +636,10 @@ export interface SiteCopyCatalog {
     readonly versionConflict: string;
     readonly inviteCodeInvalid: string;
     readonly resetTokenExpired: string;
-    readonly capabilityMatrixInvalid: string;
+    readonly capabilityDeferredBlocked: string;
     readonly missingNonCompetingTrustee: string;
     readonly selfPassVoteBlocked: string;
-    readonly coachAmbushQuotaExceeded: string;
-    readonly probeTimeout: string;
+    readonly duplicateReviewVoteBlocked: string;
     readonly publicEssayQuoteLimitExceeded: string;
     readonly salonEditWindowExpired: string;
     readonly blindWorkPublicQuoteBlocked: string;
@@ -580,35 +668,46 @@ const SITE_COPY_KEY_SHAPE = {
     sealAriaLabel: true,
     primaryActionLabel: true,
     secondaryActionLabel: true,
-    colophonTemplate: true,
+    colophonLabel: true,
     themeLightLabel: true,
     themeDarkLabel: true,
     themeSwitchAriaLabel: true,
+    paperSelectorTitle: true,
+    paperWashi: true,
+    paperPorcelain: true,
+    paperDawn: true,
+    paperGallery: true,
+    audioToggleAriaLabel: true,
   },
   chrome: {
     siteTitle: true,
     siteDescription: true,
-    eyebrow: {
-      activeEventPrefix: true,
-      offseasonTemplate: true,
-      wanderLink: true,
-      themeToggle: true,
+    topbar: {
+      estLabel: true,
+      themeToggleAria: true,
       themeLightFull: true,
       themeDarkFull: true,
+      paperSectionLabel: true,
+      accountMenuProfile: true,
+      accountMenuUpload: true,
+      accountMenuDrawer: true,
+      accountMenuManage: true,
     },
     nav: {
       brandHomeAriaLabel: true,
       powlshaw: true,
       events: true,
       reading: true,
+      lab: true,
+      reviews: true,
       salon: true,
-      lore: true,
-      archive: true,
+      wander: true,
       search: true,
-      searchCompact: true,
+      searchShortcutMac: true,
+      searchShortcutOther: true,
       inbox: true,
       inboxUnreadTemplate: true,
-      desk: true,
+      upload: true,
       login: true,
       logout: true,
       mobileDrawerOpen: true,
@@ -643,23 +742,22 @@ const SITE_COPY_KEY_SHAPE = {
       dangerPrefix: true,
     },
     glyphs: {
+      trackLiterary: true,
       trackFantasy: true,
       trackScifi: true,
       trackOutOfComp: true,
       trackSpecial: true,
       trackTeaRoom: true,
       trackAriaTemplate: true,
-      factionAriaTemplate: true,
       stampNew: true,
       stampUpdated: true,
       stampFinalist: true,
-      stampCanon: true,
-      stampApocrypha: true,
     },
     colophon: {
       foundedLabel: true,
-      statsTemplate: true,
-      acknowledgementNote: true,
+      line1: true,
+      line2: true,
+      line3: true,
       rssLabel: true,
       aboutLabel: true,
       backToPrologue: true,
@@ -672,7 +770,6 @@ const SITE_COPY_KEY_SHAPE = {
       groupAuthors: true,
       groupReviews: true,
       groupEssays: true,
-      groupLore: true,
       groupSalon: true,
       groupBookChapters: true,
       groupMyBubbles: true,
@@ -692,7 +789,6 @@ const SITE_COPY_KEY_SHAPE = {
       enterDirectoryLink: true,
       enterReviewsLink: true,
       enterAskboxLink: true,
-      clockLabel: true,
       clockFallbackQuote: true,
       recentWorksEyebrow: true,
       viewAllWorksLink: true,
@@ -701,31 +797,55 @@ const SITE_COPY_KEY_SHAPE = {
       chronicleSpecialLabel: true,
       bulletinsEyebrow: true,
       bulletinPinnedBadge: true,
+      bulletinExpandAction: true,
+      bulletinCollapseAction: true,
     },
     wander: {
       eyebrow: true,
       title: true,
       lead: true,
-      callSlipHeader: true,
-      openFullWork: true,
-      drawNextCard: true,
-      filterAll: true,
-      filterShort: true,
-      filterMediumLong: true,
-      filterFantasy: true,
-      filterScifi: true,
-      filterSpecial: true,
-      deckReshuffledNotice: true,
-      almanacTitle: true,
-      suitableLabel: true,
-      avoidLabel: true,
-      practicePromptLabel: true,
-      drawPracticeWords: true,
+      drawAction: true,
+      drawPoolAll: true,
+      drawPoolWorks: true,
+      drawPoolReviews: true,
+      drawPoolEtchings: true,
+      shuffleRoomAction: true,
+      arrangeRoomAction: true,
+      addNoteAction: true,
+      addNoteDialogTitle: true,
+      addNotePlaceholder: true,
+      gridToggleLabel: true,
+      marqueeSelectHint: true,
+      tiltHandleHint: true,
+      maxBlocksReachedNotice: true,
+      exportPostcardAction: true,
+      exportCanvasAction: true,
+      copyShareLinkAction: true,
+      shareLinkCopiedNotice: true,
+      hashTooLongNotice: true,
+      trayHeading: true,
+      sendToRoomAction: true,
+      openOriginalWork: true,
+      axisMaterialBare: true,
+      axisMaterialSheet: true,
+      axisMaterialFrame: true,
+      axisScaleNote: true,
+      axisScaleBody: true,
+      axisScalePull: true,
+      axisInkPrimary: true,
+      axisInkMuted: true,
+      axisOrientHorizontal: true,
+      axisOrientVertical: true,
+      axisRotateReset: true,
+      axisPinAction: true,
+      axisLinkSilkAction: true,
+      axisRemoveAction: true,
     },
-    archive: {
+    search: {
       eyebrow: true,
       title: true,
       lead: true,
+      queryPlaceholder: true,
       tabTable: true,
       tabTimeline: true,
       sortLabel: true,
@@ -737,6 +857,7 @@ const SITE_COPY_KEY_SHAPE = {
       sortEditionAsc: true,
       includeFilterLabel: true,
       excludeFilterLabel: true,
+      motifTagFilterLabel: true,
       resetFilters: true,
       conflictExcludeWinsNotice: true,
       loadMore: true,
@@ -784,7 +905,7 @@ const SITE_COPY_KEY_SHAPE = {
       newPasswordLabel: true,
       resetSubmit: true,
     },
-    authorStudy: {
+    authorProfile: {
       eyebrow: true,
       tabOverview: true,
       tabWorks: true,
@@ -796,9 +917,11 @@ const SITE_COPY_KEY_SHAPE = {
       privateDrawerEntry: true,
       viewGridWall: true,
       viewTextList: true,
+      askboxComposeLink: true,
     },
     work: {
       wordCountTemplate: true,
+      motifTagLabel: true,
       bgmBoxTrigger: true,
       prevChapter: true,
       chapterDirectory: true,
@@ -812,7 +935,21 @@ const SITE_COPY_KEY_SHAPE = {
       markMemoPlaceholder: true,
       markPublicLabel: true,
       markSaveAction: true,
-      eventReviewsBanner: true,
+      backlinksHeading: true,
+      backlinkVolumeLabel: true,
+      backlinkReviewsTemplate: true,
+      backlinkSalonHeading: true,
+      viewSkinSourceAction: true,
+      viewSkinSourceTitle: true,
+      skinArtistNoteHeading: true,
+      prevWorkInVolume: true,
+      nextWorkInVolume: true,
+      randomWalkAction: true,
+      addToBasketAction: true,
+      skinGroupEditorial: true,
+      skinGroupPoetry: true,
+      skinGroupDossier: true,
+      skinGroupMultimodal: true,
       commentsHeading: true,
       commentPlaceholder: true,
       commentSubmit: true,
@@ -828,48 +965,58 @@ const SITE_COPY_KEY_SHAPE = {
       eyebrow: true,
       title: true,
       lead: true,
-      currentRoundHeading: true,
+      wheelAriaLabel: true,
       ruleGen1To3: true,
       ruleGen4: true,
       ruleGen5Plus: true,
+      ruleGen10Plus: true,
       enterReviewsLink: true,
       enterAskboxLink: true,
+      enterTalkSummaryLink: true,
       addEditionToBasket: true,
     },
     events: {
       eyebrow: true,
       title: true,
       lead: true,
+      wheelAriaLabel: true,
       statusPrep: true,
       statusWriting: true,
       statusReview: true,
       statusTalk: true,
       statusArchived: true,
-      overviewAndPoolTab: true,
-      sandboxModeToggle: true,
-      sandboxReadonlyNotice: true,
-      sandboxReplayReveal: true,
       errataSectionTitle: true,
+      enterTalkSummaryLink: true,
       blindImmediateDisclaimer: true,
-      probeReferenceHint: true,
-      bpPendingRevealScore: true,
-      bpTagPoolTrigger: true,
-      bpTagAvailable: true,
-      bpTagExhausted: true,
-      bpVoteApprove: true,
-      bpVotesReadonlySuffix: true,
-      bpCoachAmbushStamp: true,
-      cowritePostscriptsHeading: true,
-      parallelReaderHeading: true,
+      addVolumeToBasket: true,
     },
     reviews: {
       eyebrow: true,
+      overviewTitle: true,
+      overviewLead: true,
+      groupMainEvents: true,
+      groupSpecialEvents: true,
       titleSuffix: true,
+      modeSilkCanvas: true,
+      modeBookReader: true,
+      allTrailsLabel: true,
+      toggleVerticalShortOn: true,
+      toggleVerticalShortOff: true,
+      writeReviewAction: true,
+      writeReviewTitleTemplate: true,
+      freeAliasHint: true,
+      freeAliasPlaceholder: true,
+      swapAliasAction: true,
+      bindProfileOption: true,
+      compareOriginalAction: true,
+      promptDimensionsTrigger: true,
+      promptDimensionsList: true,
+      hotCitedParagraphsTemplate: true,
+      submitReviewAction: true,
+      antiConformityFoldTemplate: true,
+      expandPeerReviewsAction: true,
       matrixDrawerTrigger: true,
       matrixStatsTemplate: true,
-      viewByWork: true,
-      viewByJudge: true,
-      viewWideTable: true,
       filterAll: true,
       filterLongOnly: true,
       filterCitedOrSeconded: true,
@@ -906,19 +1053,28 @@ const SITE_COPY_KEY_SHAPE = {
       statusActive: true,
       statusConcluded: true,
       enrollAction: true,
+      enrollDialogTitle: true,
+      enrollSpoilerLockLabel: true,
       continueReadingAction: true,
       publicEnrolledCountTemplate: true,
       scheduleHeading: true,
       progressMatrixTitle: true,
+      tocDrawerTrigger: true,
+      notesDrawerTrigger: true,
+      spoilerLockedChapterLabel: true,
       essaysHeading: true,
       writeEssayAction: true,
       essaySpoilerFoldTemplate: true,
-      tabNotesOnDemand: true,
-      tabNotesStream: true,
       filterAllPartners: true,
       filterMineOnly: true,
+      chapterNotesHeading: true,
+      chapterNoteModeLabel: true,
+      quoteBubbleModeLabel: true,
+      chapterNotePlaceholder: true,
+      forwardMarkConfirmTemplate: true,
       bubbleSharedOption: true,
       bubblePrivateOption: true,
+      bubbleSubmitAction: true,
       reactionClever: true,
       reactionAgree: true,
       withdrawnBubblePlaceholder: true,
@@ -932,38 +1088,57 @@ const SITE_COPY_KEY_SHAPE = {
       eyebrow: true,
       title: true,
       lead: true,
-      tabAll: true,
-      tabChat: true,
-      tabJournal: true,
-      tabQuote: true,
-      tabProposal: true,
+      notesHeading: true,
+      threadsHeading: true,
+      backToPortal: true,
+      enterNotesAction: true,
+      enterThreadsAction: true,
+      filterAll: true,
+      filterSingleWork: true,
+      filterAnthology: true,
+      filterFree: true,
       sortByActivity: true,
       sortByCreated: true,
-      newPostAction: true,
+      newNotePlaceholder: true,
+      publishNoteAction: true,
+      newThreadAction: true,
+      onlyOpToggle: true,
+      quoteSelectionAction: true,
+      replyFloorTemplate: true,
+      workMentionPrefix: true,
+      workMicroCardPrefix: true,
+      sendHighlightToNotesAction: true,
+      threadBibliographyHeading: true,
+      anthologyAutoTriggerTemplate: true,
       proposalOpenBadge: true,
       proposalAdoptedBadge: true,
       proposalArchivedBadge: true,
       pinnedBadge: true,
       editedSuffix: true,
       collapsedExpandAction: true,
-      quoteOpenWorkAction: true,
       deletePostDanger: true,
       deletedPostPlaceholder: true,
     },
-    lore: {
+    lab: {
       eyebrow: true,
       title: true,
       lead: true,
-      teaserEyebrow: true,
-      teaserTitle: true,
-      teaserDescription: true,
-      teaserBackHome: true,
-      archivedReadonlyBadge: true,
-      infoboxHeading: true,
-      revisionsTrigger: true,
-      backlinksHeading: true,
-      missingWikilinkHint: true,
-      previewSpoilerFold: true,
+      statusComingSoon: true,
+      statusPlanning: true,
+      itemLoreTitle: true,
+      itemLoreLead: true,
+      itemCrisisTitle: true,
+      itemCrisisLead: true,
+      itemExchangeTitle: true,
+      itemExchangeLead: true,
+      itemRelayTitle: true,
+      itemRelayLead: true,
+      itemMapTitle: true,
+      itemMapLead: true,
+      itemBpTitle: true,
+      itemBpLead: true,
+      itemPawlkmonTitle: true,
+      itemPawlkmonLead: true,
     },
     inbox: {
       eyebrow: true,
@@ -993,6 +1168,8 @@ const SITE_COPY_KEY_SHAPE = {
       modeSplit: true,
       structureSingle: true,
       structureMultiChapter: true,
+      motifTagLabel: true,
+      motifTagPlaceholder: true,
       autosaveSavedHint: true,
       autosaveSavingHint: true,
       importDocxOrMdHint: true,
@@ -1003,6 +1180,7 @@ const SITE_COPY_KEY_SHAPE = {
       imagePaperizeLabel: true,
       panePresets: true,
       paneCustomCss: true,
+      shareCustomCssSourceLabel: true,
       paneAttachments: true,
       paneRevisions: true,
       colorFollowSite: true,
@@ -1042,9 +1220,7 @@ const SITE_COPY_KEY_SHAPE = {
       exportEditorWorkbook: true,
       importEditorWorkbook: true,
       confirmAdvancementTitle: true,
-      bpSettlementTitle: true,
-      tieOrWalkoverBadge: true,
-      confirmRevealAndSettleDanger: true,
+      confirmRevealDanger: true,
     },
     admin: {
       title: true,
@@ -1059,33 +1235,34 @@ const SITE_COPY_KEY_SHAPE = {
       readingEmergencyTakedownDanger: true,
       copyOverridesHeading: true,
       epigraphPoolHeading: true,
+      prologueAudioHeading: true,
+      wanderEtchingPoolHeading: true,
       bulletinsAndCharterHeading: true,
-      loreGovernanceHeading: true,
     },
   },
   empty: {
-    authorStudyPreparing: true,
+    authorProfilePreparing: true,
     authorWorks: true,
     authorReviews: true,
     authorReading: true,
     authorAskbox: true,
     homeRecentWorks: true,
     homeBulletins: true,
-    wanderFiltered: true,
-    archiveFiltered: true,
+    wanderEmptyRoom: true,
+    searchFiltered: true,
     searchNoResultsTemplate: true,
-    searchGoArchiveAction: true,
     searchClearAction: true,
     workComments: true,
     eventTrackSubmissions: true,
+    reviewsOverview: true,
+    reviewsEventEmpty: true,
     reviewsFiltered: true,
     askboxPublic: true,
     readingBooks: true,
     readingEssays: true,
     readingChapterBubbles: true,
-    salonFeed: true,
-    loreUniverseEntries: true,
-    loreEntryBacklinks: true,
+    salonNotes: true,
+    salonThreads: true,
     inboxNotifications: true,
     drawerDrafts: true,
     drawerHighlights: true,
@@ -1114,11 +1291,10 @@ const SITE_COPY_KEY_SHAPE = {
     versionConflict: true,
     inviteCodeInvalid: true,
     resetTokenExpired: true,
-    capabilityMatrixInvalid: true,
+    capabilityDeferredBlocked: true,
     missingNonCompetingTrustee: true,
     selfPassVoteBlocked: true,
-    coachAmbushQuotaExceeded: true,
-    probeTimeout: true,
+    duplicateReviewVoteBlocked: true,
     publicEssayQuoteLimitExceeded: true,
     salonEditWindowExpired: true,
     blindWorkPublicQuoteBlocked: true,
@@ -1146,8 +1322,9 @@ export const COPY_OVERRIDE_KEYS: readonly CopyOverrideKey[] = Object.freeze(
 const copyOverrideKeySet: ReadonlySet<string> = new Set<string>(COPY_OVERRIDE_KEYS);
 
 export const MAX_COPY_OVERRIDE_LENGTH = 500;
-export const DEFAULT_EPIGRAPH_MIN_CHARS = 18;
-export const DEFAULT_EPIGRAPH_MAX_CHARS = 36;
+export const DEFAULT_EPIGRAPH_COUNT = 12;
+export const DEFAULT_EPIGRAPH_MIN_CHARS = 12;
+export const DEFAULT_EPIGRAPH_MAX_CHARS = 44;
 
 export function isCopyOverrideKey(value: unknown): value is CopyOverrideKey {
   return typeof value === "string" && copyOverrideKeySet.has(value);

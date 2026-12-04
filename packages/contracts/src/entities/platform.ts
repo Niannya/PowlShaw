@@ -1,6 +1,31 @@
-import type { SiteSettingKey } from "../site-settings";
+import type { SiteSettingKey } from "../site-settings.ts";
 
 type SqlFlag = 0 | 1;
+
+/** Active V6.0 upload purposes (dormant `"lore_media"` is forbidden in V6.0 runtime actions per `D73`). */
+export const ACTIVE_UPLOAD_PURPOSES = [
+  "work_docx",
+  "work_media",
+  "work_pdf",
+  "reading_book",
+  "reviews_xlsx",
+] as const;
+export type ActiveUploadPurpose = (typeof ACTIVE_UPLOAD_PURPOSES)[number];
+
+/** Active V6.0 search document types (dormant `"lore"` is never emitted in V6.0 per `D73`). */
+export const ACTIVE_SEARCH_DOC_TYPES = [
+  "work",
+  "work_chapter",
+  "review",
+  "essay",
+  "salon",
+  "book_chapter",
+] as const;
+export type ActiveSearchDocType = (typeof ACTIVE_SEARCH_DOC_TYPES)[number];
+
+/** Active V6.0 media owner types (dormant `"lore"` is never emitted in V6.0 per `D73`). */
+export const ACTIVE_MEDIA_OWNER_TYPES = ["work", "reading_book", "private_drawer"] as const;
+export type ActiveMediaOwnerType = (typeof ACTIVE_MEDIA_OWNER_TYPES)[number];
 
 export interface SiteSettingRow {
   key: SiteSettingKey;
@@ -27,7 +52,8 @@ export interface AuthRateLimitRow {
 export interface UploadJobRow {
   id: string;
   uploader_user_id: string | null;
-  purpose: "work_docx" | "work_media" | "work_pdf" | "lore_media" | "reading_book" | "reviews_xlsx";
+  /** `"lore_media"` is retained at storage schema level for D73 zero-migration dormancy; runtime uses `ACTIVE_UPLOAD_PURPOSES`. */
+  purpose: ActiveUploadPurpose | "lore_media";
   target_entity_id: string | null;
   staging_key: string;
   expected_mime: string;
@@ -47,9 +73,11 @@ export interface UploadJobRow {
 
 export interface SearchDocumentRow {
   rowid: number;
-  doc_type: "work" | "work_chapter" | "review" | "essay" | "lore" | "salon" | "book_chapter";
+  /** `"lore"` is dormant under D73 and never emitted in V6.0. */
+  doc_type: ActiveSearchDocType | "lore";
   entity_id: string;
   related_work_id: string | null;
+  /** `` `lore_gray:${string}` `` is dormant under D73 and never emitted in V6.0. */
   visibility_scope: "public" | "members_only" | `reading_chapter:${string}` | `lore_gray:${string}`;
   is_spoiler_zone: SqlFlag;
   plain_excerpt_text: string;
@@ -66,7 +94,8 @@ export interface SearchDocumentFtsRow {
 
 export interface MediaAssetRow {
   id: string;
-  owner_type: "work" | "lore" | "reading_book" | "private_drawer";
+  /** `"lore"` is retained at storage schema level for D73 zero-migration dormancy; runtime uses `ACTIVE_MEDIA_OWNER_TYPES`. */
+  owner_type: ActiveMediaOwnerType | "lore";
   owner_id: string;
   file_name: string;
   storage_key: string;
@@ -84,6 +113,7 @@ export interface MediaAssetRow {
 
 export interface ActionRateLimitRow {
   scope_key: string;
+  /** `"vote_cast"` is retained at storage schema level (`01 §5.2–5.7`) for D73 zero-migration dormancy. */
   action_type:
     | "askbox_submit"
     | "askbox_submit_target"

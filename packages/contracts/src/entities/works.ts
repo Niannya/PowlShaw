@@ -4,6 +4,8 @@ export interface WorkRow {
   slug: string;
   title: string;
   subtitle_hook: string;
+  /** V6 optional author-authored motif tag (`<= 16` chars, `04 §5`, `D69`, `D72`). */
+  motif_tag: string;
   structure_mode: "single" | "multi_chapter";
   toc_json: string;
   content_html: string;
@@ -27,6 +29,7 @@ export interface WorkRow {
   color_scheme_policy: "follow_site" | "light_only" | "custom_only";
   bgm_meta_json: string | null;
   attachment_keys_json: string;
+  /** Dormant column under D73; always `null` in V6.0. */
   lore_universe_id: string | null;
   visibility: "draft" | "pending_review" | "submitted_sealed" | "published" | "members_only";
   allow_robots_index: 0 | 1;

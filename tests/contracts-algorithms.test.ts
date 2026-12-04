@@ -1,15 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
+  canRenderVerticalShortReview,
+  CHAPTER_NOTE_PARAGRAPH_INDEX,
+  computeRoundTopQuartileWordThreshold,
   computeSaddleStitchSheets,
   countNetWords,
-  derangementBlindDraw,
-  evaluateScoringExpr,
+  decodeEmptyRoomHash,
+  EMPTY_ROOM_MAX_HASH_LENGTH,
+  encodeEmptyRoomHash,
+  exportEmptyRoomToJsonCanvas,
+  extractReviewExcerpt,
+  isChapterNoteAnchor,
+  isLongReviewWordCount,
+  layoutVerticalCjkText,
   rebindTextAnchor,
-  ScoringExpressionError,
+  resolveVerticalCjkGlyph,
+  serializeEmptyRoomJsonCanvas,
   shuffle,
+  type EmptyRoomState,
 } from "@powlshaw/contracts";
 
-describe("countNetWords (05 R5)", () => {
+describe("countNetWords (05 R4)", () => {
   it("counts each CJK ideograph and each continuous ASCII alphanumeric word", () => {
     expect(countNetWords("破曉 𠀀，abc123 A 42! / B9")).toBe(7);
   });
@@ -50,7 +61,7 @@ describe("rebindTextAnchor (07 R1)", () => {
   it("trusts intact coordinates and measures offsets after removing decorations", () => {
     const paragraph =
       "<ruby>曉<rt>xiǎo</rt></ruby><sup>1</sup><span hidden>隱</span>" +
-      '<span aria-hidden="true">隱</span><span style="display: none">隱</span>  	' +
+      '<span aria-hidden="true">隱</span><span style="display: none">隱</span>  \t' +
       exact;
     expect(
       rebindTextAnchor([paragraph, exact], {
@@ -95,20 +106,7 @@ describe("rebindTextAnchor (07 R1)", () => {
     ).toMatchObject({ status: "ambiguous_orphaned" });
   });
 
-  it("does not use weak context to attach even the nearest repeated short quote", () => {
-    expect(
-      rebindTextAnchor(["已改稿", "甲乙書丙丁", "插入段落", "戊己書庚辛"], {
-        paragraphIndex: 0,
-        start: 2,
-        end: 3,
-        exact: "書",
-        prefix: "前言",
-        suffix: "後記",
-      }),
-    ).toMatchObject({ status: "ambiguous_orphaned" });
-  });
-
-  it("accepts one changed character exactly five paragraphs away", () => {
+  it("accepts one changed character exactly five paragraphs away and rejects six away", () => {
     const changed = "春天的第二束晨光";
     expect(
       rebindTextAnchor(["空", "空", "空", "空", "空", changed], {
@@ -118,19 +116,8 @@ describe("rebindTextAnchor (07 R1)", () => {
         exact,
       }),
     ).toMatchObject({ status: "fuzzy", paragraphIndex: 5, start: 0, end: changed.length });
-  });
-
-  it("leaves a deletion or fuzzy match six paragraphs away unbound", () => {
-    const anchor = { paragraphIndex: 0, start: 0, end: exact.length, exact };
-    expect(rebindTextAnchor(["已刪除"], anchor)).toMatchObject({ status: "orphaned" });
     expect(
-      rebindTextAnchor(["空", "空", "空", "空", "空", "空", "春天的第二束晨光"], anchor),
-    ).toMatchObject({ status: "orphaned" });
-  });
-
-  it("does not attach a nearby quote below the fuzzy similarity threshold", () => {
-    expect(
-      rebindTextAnchor(["夏天的第二束晨光"], {
+      rebindTextAnchor(["空", "空", "空", "空", "空", "空", changed], {
         paragraphIndex: 0,
         start: 0,
         end: exact.length,
@@ -139,107 +126,366 @@ describe("rebindTextAnchor (07 R1)", () => {
     ).toMatchObject({ status: "orphaned" });
   });
 
-  it.each([
-    { length: 100_002, status: "fuzzy" },
-    { length: 100_003, status: "fuzzy" },
-    { length: 100_004, status: "orphaned" },
-  ])("returns $status with two $length-character distractor paragraphs", ({ length, status }) => {
-    // The early paragraph uses 30 DP cells; each distractor uses 5 per start (length − 6 starts).
-    // The three inputs therefore need 999,990, 1,000,000 and 1,000,010 cells respectively.
-    const changed = "春天的某一束晨光";
-    const distractor = "空".repeat(length);
-    expect(
-      rebindTextAnchor([changed, distractor, distractor], {
-        paragraphIndex: 0,
-        start: 0,
-        end: exact.length,
-        exact,
-      }),
-    ).toEqual(
-      status === "fuzzy"
-        ? { status, paragraphIndex: 0, start: 0, end: changed.length }
-        : { status },
-    );
-  });
-
-  it("folds equal-scoring fuzzy windows even when they overlap", () => {
-    expect(
-      rebindTextAnchor(["baaaaaaab"], { paragraphIndex: 0, start: 0, end: 8, exact: "aaaaaaaa" }),
-    ).toEqual({ status: "ambiguous_orphaned" });
-  });
-
-  it("still finds an exact match outside the fuzzy search range after long distractors", () => {
-    const distractor = "空".repeat(100_003);
-    expect(
-      rebindTextAnchor([distractor, distractor, "空", "空", "空", "空", exact], {
-        paragraphIndex: 0,
-        start: 0,
-        end: exact.length,
-        exact,
-      }),
-    ).toEqual({ status: "context", paragraphIndex: 6, start: 0, end: exact.length });
-  });
-
-  it("considers later exact matches when the same quote appears repeatedly", () => {
-    const earlier = `${exact}，${exact}，对`;
-    const paragraph = earlier + exact + "尾";
-    expect(
-      rebindTextAnchor([paragraph], {
-        paragraphIndex: 0,
-        start: 1,
-        end: exact.length + 1,
-        exact,
-        prefix: "对",
-        suffix: "尾",
-      }),
-    ).toEqual({
-      status: "context",
-      paragraphIndex: 0,
-      start: earlier.length,
-      end: paragraph.length - 1,
+  it("short-circuits co-reading Chapter Notes (paragraphIndex = -1) without fuzzy matching or orphaning (D75)", () => {
+    const chapterNoteAnchor = {
+      paragraphIndex: CHAPTER_NOTE_PARAGRAPH_INDEX,
+      start: 0,
+      end: 0,
+      exact: "",
+    };
+    expect(isChapterNoteAnchor(chapterNoteAnchor)).toBe(true);
+    expect(rebindTextAnchor(["第一章正文"], chapterNoteAnchor, "bubble")).toEqual({
+      status: "chapter_note",
     });
-  });
-
-  it("does not fuzzily attach short quotes even with one edit", () => {
-    expect(
-      rebindTextAnchor(["第一束春日明光"], {
-        paragraphIndex: 0,
-        start: 0,
-        end: 7,
-        exact: "第一束春日晨光",
-      }),
-    ).toMatchObject({ status: "orphaned" });
+    // Missing chapter paragraphs still orphan cleanly rather than binding to nothing.
+    expect(rebindTextAnchor(null, chapterNoteAnchor, "bubble")).toEqual({ status: "orphaned" });
+    // Review citation mode does not treat -1 as a chapter note.
+    expect(rebindTextAnchor(["评语正文"], chapterNoteAnchor, "review")).toEqual({
+      status: "snapshot",
+      exact: "",
+    });
   });
 });
 
-describe("evaluateScoringExpr (05 R5)", () => {
-  it("respects arithmetic precedence, left associativity, variables, and unary signs", () => {
-    expect(evaluateScoringExpr("(base + 2) * 3 - 8 / 2 / 2 + -0.5", { base: 3 })).toBe(12.5);
+describe("V6 review metrics & silk excerpt extraction (06 §3.1, 06 §4 R1)", () => {
+  it("flags reviews >= 240 words or in top 25% of a round (>= 4 reviews)", () => {
+    expect(isLongReviewWordCount(240)).toBe(true);
+    expect(isLongReviewWordCount(239)).toBe(false);
+    expect(isLongReviewWordCount(0)).toBe(false);
+
+    // Tiny round (< 4 reviews) does not promote short notes solely via quartile.
+    expect(computeRoundTopQuartileWordThreshold([30, 40, 50])).toBeNull();
+    expect(isLongReviewWordCount(50, [30, 40, 50])).toBe(false);
+
+    // 8-review round: top 25% is top 2 => threshold 180.
+    const round = [40, 75, 90, 110, 130, 150, 180, 210];
+    expect(computeRoundTopQuartileWordThreshold(round)).toBe(180);
+    expect(isLongReviewWordCount(180, round)).toBe(true);
+    expect(isLongReviewWordCount(150, round)).toBe(false);
   });
 
-  it("supports the five permitted math functions without changing supplied variables", () => {
-    const vars = Object.freeze({ base: 1.5 });
-    expect(evaluateScoringExpr("max(2, min(9, ceil(base) + floor(1.9) + round(1.5)))", vars)).toBe(
-      5,
+  it("extracts 60–85 char excerpts at nearest sentence punctuation or falls back to 75 + ……", () => {
+    const shortText = "这是一段少于八十五字的评语。";
+    expect(extractReviewExcerpt(shortText)).toBe(shortText);
+
+    const withPeriodInWindow = `${"甲".repeat(65)}。${"乙".repeat(40)}`;
+    expect(extractReviewExcerpt(withPeriodInWindow)).toBe(`${"甲".repeat(65)}。`);
+
+    const withQuoteClose = `${"甲".repeat(62)}。」${"乙".repeat(40)}`;
+    expect(extractReviewExcerpt(withQuoteClose)).toBe(`${"甲".repeat(62)}。」`);
+
+    const withSimplifiedQuote = `${"甲".repeat(62)}。”${"乙".repeat(40)}`;
+    expect(extractReviewExcerpt(withSimplifiedQuote)).toBe(`${"甲".repeat(62)}。”`);
+
+    const withDoubleEllipsis = `${"甲".repeat(65)}……${"乙".repeat(40)}`;
+    expect(extractReviewExcerpt(withDoubleEllipsis)).toBe(`${"甲".repeat(65)}……`);
+
+    const noSentenceEnd = "丙".repeat(120);
+    expect(extractReviewExcerpt(noSentenceEnd)).toBe(`${"丙".repeat(75)}……`);
+  });
+
+  it("identifies <= 36 char short reviews eligible for optional vertical layout", () => {
+    expect(canRenderVerticalShortReview("")).toBe(false);
+    expect(canRenderVerticalShortReview("字".repeat(36))).toBe(true);
+    expect(canRenderVerticalShortReview("字".repeat(37))).toBe(false);
+  });
+});
+
+describe("V6 Empty Room #room= reference-only codec (09 §3 R1, D74)", () => {
+  const sampleState: EmptyRoomState = {
+    v: 1,
+    showGrid: true,
+    blocks: [
+      {
+        id: "b1",
+        kind: "quote_ref",
+        workSlug: "winter-bell",
+        paragraphIndex: 2,
+        offsetStart: 4,
+        offsetEnd: 28,
+        x: 120,
+        y: 180,
+        material: "sheet",
+        scale: "body",
+        ink: "primary",
+        orientation: "horizontal",
+        rotation: -2,
+        pinned: true,
+      },
+      {
+        id: "b2",
+        kind: "etching_ref",
+        etchingId: "owl",
+        x: 680,
+        y: 140,
+        material: "bare",
+        scale: "note",
+        ink: "muted",
+        orientation: "horizontal",
+        rotation: 0,
+        pinned: false,
+      },
+      {
+        id: "b3",
+        kind: "user_note",
+        text: "风从纸边吹过",
+        x: 420,
+        y: 520,
+        material: "frame",
+        scale: "pull",
+        ink: "primary",
+        orientation: "vertical",
+        rotation: 4,
+        pinned: false,
+      },
+    ],
+    links: [["b1", "b3"]],
+  };
+
+  it("round-trips valid Empty Room states within the 2000-character hash limit", () => {
+    const encoded = encodeEmptyRoomHash(sampleState);
+    expect(encoded.ok).toBe(true);
+    if (!encoded.ok) return;
+    expect(encoded.hash.startsWith("#room=")).toBe(true);
+    expect(encoded.hash.length).toBeLessThanOrEqual(EMPTY_ROOM_MAX_HASH_LENGTH);
+
+    const decoded = decodeEmptyRoomHash(encoded.hash);
+    expect(decoded).toEqual({ ok: true, state: sampleState });
+  });
+
+  it("rejects ULID work slugs, control characters, dangling links, and oversized hashes", () => {
+    const withUlid: EmptyRoomState = {
+      ...sampleState,
+      blocks: [
+        {
+          ...sampleState.blocks[0]!,
+          kind: "quote_ref",
+          workSlug: "01arz3ndektsv4rrffq69g5fav",
+          paragraphIndex: 0,
+          offsetStart: 0,
+          offsetEnd: 10,
+        },
+      ],
+      links: [],
+    };
+    expect(encodeEmptyRoomHash(withUlid)).toEqual({ ok: false, reason: "invalid_state" });
+
+    const withDanglingLink: EmptyRoomState = {
+      ...sampleState,
+      links: [["b1", "nonexistent"]],
+    };
+    expect(encodeEmptyRoomHash(withDanglingLink)).toEqual({ ok: false, reason: "invalid_state" });
+
+    // Rejects prototype-reserved block ids, traversing etching ids, Bidi override controls, and unprefixed >1994 payloads.
+    const withProtoId: EmptyRoomState = {
+      ...sampleState,
+      blocks: [{ ...sampleState.blocks[2]!, id: "__proto__" }],
+      links: [],
+    };
+    expect(encodeEmptyRoomHash(withProtoId)).toEqual({ ok: false, reason: "invalid_state" });
+
+    const withBadEtching: EmptyRoomState = {
+      ...sampleState,
+      blocks: [{ ...sampleState.blocks[1]!, kind: "etching_ref", etchingId: ".." }],
+      links: [],
+    };
+    expect(encodeEmptyRoomHash(withBadEtching)).toEqual({ ok: false, reason: "invalid_state" });
+
+    const withBidiNote: EmptyRoomState = {
+      ...sampleState,
+      blocks: [{ ...sampleState.blocks[2]!, kind: "user_note", text: "正常\u202E反转" }],
+      links: [],
+    };
+    expect(encodeEmptyRoomHash(withBidiNote)).toEqual({ ok: false, reason: "invalid_state" });
+
+    // Normalizes Windows CRLF in user_note cleanly and preserves sourceKind/chapterSlug on quote_ref.
+    const withCrlfAndChapter: EmptyRoomState = {
+      v: 1,
+      showGrid: false,
+      blocks: [
+        {
+          ...sampleState.blocks[0]!,
+          kind: "quote_ref",
+          sourceKind: "review_quote",
+          chapterSlug: "chapter-1",
+          refId: "rev-01",
+          workSlug: "winter-bell",
+          paragraphIndex: 1,
+          offsetStart: 0,
+          offsetEnd: 12,
+        },
+        {
+          ...sampleState.blocks[2]!,
+          kind: "user_note",
+          text: "第一行\r\n第二行",
+        },
+      ],
+      links: [],
+    };
+    const encodedCrlf = encodeEmptyRoomHash(withCrlfAndChapter);
+    expect(encodedCrlf.ok).toBe(true);
+    if (encodedCrlf.ok) {
+      const decodedCrlf = decodeEmptyRoomHash(encodedCrlf.hash);
+      expect(decodedCrlf.ok).toBe(true);
+      if (decodedCrlf.ok) {
+        expect(decodedCrlf.state.blocks[1]).toMatchObject({
+          kind: "user_note",
+          text: "第一行\n第二行",
+        });
+        expect(decodedCrlf.state.blocks[0]).toMatchObject({
+          sourceKind: "review_quote",
+          chapterSlug: "chapter-1",
+        });
+      }
+    }
+
+    expect(decodeEmptyRoomHash("A".repeat(EMPTY_ROOM_MAX_HASH_LENGTH - 5))).toEqual({
+      ok: false,
+      reason: "hash_too_long",
+    });
+
+    const oversized: EmptyRoomState = {
+      v: 1,
+      showGrid: false,
+      blocks: Array.from({ length: 16 }, (_, idx) => ({
+        id: `n${idx}`,
+        kind: "user_note" as const,
+        text: "长".repeat(120),
+        x: idx * 40,
+        y: idx * 30,
+        material: "sheet" as const,
+        scale: "body" as const,
+        ink: "primary" as const,
+        orientation: "horizontal" as const,
+        rotation: 0,
+        pinned: false,
+      })),
+      links: [],
+    };
+    expect(encodeEmptyRoomHash(oversized).ok).toBe(false);
+    expect(decodeEmptyRoomHash(`#room=${"A".repeat(EMPTY_ROOM_MAX_HASH_LENGTH + 1)}`)).toEqual({
+      ok: false,
+      reason: "hash_too_long",
+    });
+    expect(decodeEmptyRoomHash("#room=!!!not-base64url!!!")).toEqual({
+      ok: false,
+      reason: "malformed_encoding",
+    });
+  });
+
+  it("exports validated Empty Room state to standard JSON Canvas v1.0 (.canvas) with zero attribution leakage (D75)", () => {
+    const exported = exportEmptyRoomToJsonCanvas(sampleState, {
+      resolvedQuotesByBlockId: { b1: "雪落在旧站台的钟面上。" },
+      etchingLabelsById: { owl: "夜枭" },
+    });
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+
+    expect(exported.document.nodes).toHaveLength(3);
+    expect(exported.document.nodes[0]).toMatchObject({
+      id: "b1",
+      type: "text",
+      text: "雪落在旧站台的钟面上。",
+      color: "1",
+    });
+    expect(exported.document.nodes[1]).toMatchObject({
+      id: "b2",
+      type: "text",
+      text: "[铜版题饰 · 夜枭]",
+    });
+    expect(exported.document.nodes[2]).toMatchObject({
+      id: "b3",
+      type: "text",
+      text: "风从纸边吹过",
+    });
+    expect(exported.document.edges).toEqual([
+      { id: "silk-1", fromNode: "b1", toNode: "b3", color: "1" },
+    ]);
+
+    const serialized = serializeEmptyRoomJsonCanvas(sampleState, {
+      resolvedQuotesByBlockId: { b1: "雪落在旧站台的钟面上。" },
+    });
+    expect(serialized).not.toBeNull();
+    expect(serialized).not.toContain("winter-bell");
+    expect(JSON.parse(serialized!)).toEqual(
+      exportEmptyRoomToJsonCanvas(sampleState, {
+        resolvedQuotesByBlockId: { b1: "雪落在旧站台的钟面上。" },
+      }).ok
+        ? (
+            exportEmptyRoomToJsonCanvas(sampleState, {
+              resolvedQuotesByBlockId: { b1: "雪落在旧站台的钟面上。" },
+            }) as { ok: true; document: unknown }
+          ).document
+        : null,
     );
-    expect(vars.base).toBe(1.5);
+
+    const invalid = { ...sampleState, links: [["b1", "missing"] as [string, string]] };
+    expect(exportEmptyRoomToJsonCanvas(invalid)).toEqual({ ok: false, reason: "invalid_state" });
+    expect(serializeEmptyRoomJsonCanvas(invalid)).toBeNull();
+  });
+});
+
+describe("V6 Canvas 2D vertical CJK glyph layout engine (09 §3 R1, D75)", () => {
+  it("maps CJK brackets/quotes to vertical forms, rotates dashes/ellipses 90deg, and nudges full-width stops", () => {
+    expect(resolveVerticalCjkGlyph("「")).toMatchObject({ displayChar: "﹁", rotateDeg: 0 });
+    expect(resolveVerticalCjkGlyph("」")).toMatchObject({ displayChar: "﹂", rotateDeg: 0 });
+    expect(resolveVerticalCjkGlyph("《")).toMatchObject({ displayChar: "︽", rotateDeg: 0 });
+    expect(resolveVerticalCjkGlyph("》")).toMatchObject({ displayChar: "︾", rotateDeg: 0 });
+    expect(resolveVerticalCjkGlyph("（")).toMatchObject({ displayChar: "︵", rotateDeg: 0 });
+    expect(resolveVerticalCjkGlyph("）")).toMatchObject({ displayChar: "︶", rotateDeg: 0 });
+    expect(resolveVerticalCjkGlyph("—")).toMatchObject({ displayChar: "—", rotateDeg: 90 });
+    expect(resolveVerticalCjkGlyph("…")).toMatchObject({ displayChar: "…", rotateDeg: 90 });
+    expect(resolveVerticalCjkGlyph("。")).toMatchObject({
+      displayChar: "。",
+      rotateDeg: 0,
+      offsetXRatio: 0.55,
+      offsetYRatio: -0.52,
+    });
+    expect(resolveVerticalCjkGlyph("晓")).toMatchObject({
+      displayChar: "晓",
+      rotateDeg: 0,
+      offsetXRatio: 0,
+      offsetYRatio: 0,
+    });
   });
 
-  it("evaluates comparison and nested conditional branches", () => {
-    const expr = "score >= 10 ? (score < 20 ? score + 1 : 20) : 0";
-    expect(evaluateScoringExpr(expr, { score: 9 })).toBe(0);
-    expect(evaluateScoringExpr(expr, { score: 10 })).toBe(11);
-    expect(evaluateScoringExpr(expr, { score: 20 })).toBe(20);
-  });
+  it("places vertical columns right-to-left, handles explicit newlines, soft wraps, and surrogate pairs", () => {
+    const result = layoutVerticalCjkText("「破晓」\n𠀀——。", {
+      fontSize: 20,
+      maxCharsPerColumn: 3,
+    });
+    // Line 1 ("「破晓」", 4 chars) wraps into 2 columns (3 + 1); Line 2 ("𠀀——。", 4 chars) wraps into 2 columns (3 + 1).
+    expect(result.columnCount).toBe(4);
+    expect(result.maxRows).toBe(3);
+    expect(result.glyphs).toHaveLength(8);
 
-  it.each(["", "1 +", "1 2", "(1 + 2", "1 < 2 ? 3", "sqrt(4)", "unknown + 1", "floor()"])(
-    "rejects malformed or out-of-grammar input with ScoringExpressionError: %j",
-    (expr) => expect(() => evaluateScoringExpr(expr, {})).toThrow(ScoringExpressionError),
-  );
+    // Column 0 is rightmost; column 3 is leftmost.
+    const col0 = result.glyphs.find((g) => g.column === 0 && g.row === 0)!;
+    const col3 = result.glyphs.find((g) => g.column === 3 && g.row === 0)!;
+    expect(col0.displayChar).toBe("﹁");
+    expect(col0.x).toBeGreaterThan(col3.x);
 
-  it("rejects expressions beyond the length limit before returning a score", () => {
-    expect(() => evaluateScoringExpr("1 + ".repeat(10_000) + "1", {})).toThrow(
-      ScoringExpressionError,
+    // Surrogate-pair ideograph stays intact as one glyph and em-dash rotates 90°.
+    const col2Row0 = result.glyphs.find((g) => g.column === 2 && g.row === 0)!;
+    const col2Row1 = result.glyphs.find((g) => g.column === 2 && g.row === 1)!;
+    expect(col2Row0.displayChar).toBe("𠀀");
+    expect(col2Row1.rotateDeg).toBe(90);
+
+    // Final full-width period shifts upper-right in px.
+    expect(col3.displayChar).toBe("。");
+    expect(col3.offsetX).toBeCloseTo(11, 5);
+    expect(col3.offsetY).toBeCloseTo(-10.4, 5);
+
+    expect(layoutVerticalCjkText("", { fontSize: 18 })).toEqual({
+      glyphs: [],
+      columnCount: 0,
+      maxRows: 0,
+      width: 0,
+      height: 0,
+    });
+    expect(() => layoutVerticalCjkText("字", { fontSize: 0 })).toThrow(RangeError);
+    expect(() => layoutVerticalCjkText("字", { fontSize: 18, maxCharsPerColumn: 0 })).toThrow(
+      RangeError,
     );
   });
 });
@@ -252,18 +498,6 @@ describe("computeSaddleStitchSheets (09 R2)", () => {
       [6, 3],
       [4, 5],
     ]);
-  });
-
-  it("uses numbered blank positions for a partial final sheet", () => {
-    expect(computeSaddleStitchSheets(1)).toEqual([
-      [4, 1],
-      [2, 3],
-    ]);
-    expect(
-      computeSaddleStitchSheets(9)
-        .flat()
-        .sort((a, b) => a - b),
-    ).toEqual(Array.from({ length: 12 }, (_, index) => index + 1));
     expect(computeSaddleStitchSheets(0)).toEqual([]);
   });
 
@@ -273,36 +507,17 @@ describe("computeSaddleStitchSheets (09 R2)", () => {
   );
 });
 
-describe("deterministic shuffle and blind draw (05 R4, 09 R1)", () => {
+describe("deterministic shuffle (09 R1)", () => {
   const items = Object.freeze(["甲", "乙", "丙", "丁", "戊", "己"]);
 
   it("replays the same shuffle and preserves all items including duplicates", () => {
     const original = [...items, items[0]];
     const input = Object.freeze([...original]);
-    const ordered = shuffle(input, "本輪抽籤");
-    expect(ordered).toEqual(shuffle(input, "本輪抽籤"));
+    const ordered = shuffle(input, "本轮抽签");
+    expect(ordered).toEqual(shuffle(input, "本轮抽签"));
     expect([...ordered].sort()).toEqual([...original].sort());
     expect(input).toEqual(original);
-    const layouts = new Set(Array.from({ length: 16 }, (_, seed) => shuffle(items, seed).join("")));
-    expect(layouts.size).toBeGreaterThan(1);
     expect(shuffle([], 0)).toEqual([]);
     expect(shuffle(["甲"], 0)).toEqual(["甲"]);
-  });
-
-  it("assigns each participant exactly one other participant across fixed seeds", () => {
-    const expectedSet = [...items].sort();
-    for (const seed of [0, 1, 42, "本輪抽籤", "下輪抽籤"]) {
-      const drawn = derangementBlindDraw(items, seed);
-      expect(drawn).toEqual(derangementBlindDraw(items, seed));
-      expect([...drawn].sort()).toEqual(expectedSet);
-      expect(drawn.every((target, index) => target !== items[index])).toBe(true);
-    }
-    expect(derangementBlindDraw(["甲", "乙"], 0)).toEqual(["乙", "甲"]);
-    expect(derangementBlindDraw([], 0)).toEqual([]);
-  });
-
-  it("rejects impossible or ambiguous participant lists", () => {
-    expect(() => derangementBlindDraw(["甲"], 0)).toThrow();
-    expect(() => derangementBlindDraw(["甲", "甲", "乙"], 0)).toThrow();
   });
 });

@@ -3,9 +3,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
+import { PROLOGUE_EPIGRAPH_INIT_SCRIPT, THEME_INIT_SCRIPT } from "@powlshaw/contracts";
 
 const builds: string[] = [];
-const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'";
+const policy =
+  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self'";
 const regex = "^/(?:.*)$";
 const initialHeaders = [{ key: "Content-Security-Policy", value: policy }];
 const turbopack =
@@ -23,7 +25,13 @@ async function fixture() {
   await writeFile(
     join(dist, "server", "app", "index.html"),
     '<script src="/_next/static/boot.js"></script><script-data></script-data>' +
-      "<!-- <script>ignored</script> --><script>" +
+      "<!-- <script>ignored</script> -->" +
+      '<script id="ps-epigraph-pool" type="application/json">["哦，对了，甲。","哦，对了，乙。"]</script>' +
+      "<script>" +
+      THEME_INIT_SCRIPT +
+      "</script><script>" +
+      PROLOGUE_EPIGRAPH_INIT_SCRIPT +
+      "</script><script>" +
       turbopack +
       "</script><script>" +
       boot +
@@ -60,21 +68,26 @@ afterEach(async () => {
   await Promise.all(builds.splice(0).map((dist) => rm(dist, { recursive: true, force: true })));
 });
 
-it("keeps the Phase 0a shell prerendered without authorizing arbitrary inline scripts", async () => {
+it("keeps production shells prerendered with V6 media-src and immutable /audio headers", async () => {
   vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("R2_ENDPOINT", "https://media-r2.example.com");
   const { default: config } = await import("../apps/web/next.config");
   const routes = await config.headers?.();
-  const policy = routes
+  const cspHeader = routes
     ?.find(({ source }) => source === "/:path*")
     ?.headers.find(({ key }) => key === "Content-Security-Policy")?.value;
 
   expect(config.cacheComponents).toBe(true);
-  expect(policy?.split("; ").find((directive) => directive.startsWith("script-src "))).toBe(
+  expect(cspHeader?.split("; ").find((directive) => directive.startsWith("script-src "))).toBe(
     "script-src 'self'",
   );
+  expect(cspHeader?.split("; ").find((directive) => directive.startsWith("media-src "))).toBe(
+    "media-src 'self' https://media-r2.example.com",
+  );
+  expect(routes?.some(({ source }) => source === "/audio/:path*")).toBe(true);
 });
 
-it("authorizes exact Flight scripts and the static Turbopack bootstrap in both manifests", async () => {
+it("authorizes Flight, Turbopack, THEME_INIT_SCRIPT, and PROLOGUE_EPIGRAPH_INIT_SCRIPT in both manifests", async () => {
   const dist = await fixture();
   const vercelManifest = join(dist, "output", "config.json");
   const nextManifest = join(dist, "routes-manifest.json");
@@ -94,7 +107,14 @@ it("authorizes exact Flight scripts and the static Turbopack bootstrap in both m
   ]);
   const scriptSrc = [
     "script-src 'self'",
-    ...[hash(turbopack), hash(boot), hash("\n" + home), hash(error)].sort(),
+    ...[
+      hash(THEME_INIT_SCRIPT),
+      hash(PROLOGUE_EPIGRAPH_INIT_SCRIPT),
+      hash(turbopack),
+      hash(boot),
+      hash("\n" + home),
+      hash(error),
+    ].sort(),
   ].join(" ");
   const expected = policy.replace("script-src 'self'", scriptSrc);
   expect(JSON.parse(next)).toEqual({

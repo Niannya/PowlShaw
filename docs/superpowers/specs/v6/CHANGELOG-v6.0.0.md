@@ -23,7 +23,7 @@
 
 1. **事实纠偏与路由重组（D69、D70）**：
    - 创社年份统一锁定 **`2017`**（`POWLSHAW · EST. 2017`），取消全站总篇数/总字数统计，更名「破晓写作组」；
-    - 外刊顶栏合并减负为 **`58px` 单层吸顶顶栏**（六大主频道 `正赛 / 活动 / 共读 / 实验室 / 评议 / 讨论室` + 独立 `空房间` + 右侧 `检索 · 消息 · arictia 昼夜/素纸 Popover · 个人ID▾`），`< 1024px` 进纯白纸面抽屉；
+   - 外刊顶栏合并减负为 **`58px` 单层吸顶顶栏**（六大主频道 `正赛 / 活动 / 共读 / 实验室 / 评议 / 讨论室` + 独立 `空房间` + 右侧 `检索 · 消息 · arictia 昼夜/素纸 Popover · 个人ID▾`），`< 1024px` 进纯白纸面抽屉；
    - **保留 `/powlshaw` 与 `/wander`**；取消 `/archive`（`308` 迁入 `/search`）；评议升格独立一级 **`/reviews`**（原 `/events/[slug]/reviews` `308`）；新增 **`/lab`**（实验室静态总厅，原 `/lore*` 统一 `308` 跳转 `/lab`）；SEO 保持 D05 五大公开索引面。
 2. **个人主页与单篇作品（`03`、`04`）**：
    - 原「个人书房」更名「个人主页」，Bangumi 点格子精收为 **`28×28px` 柔和纸墨/微朱砂活字格**（透明外扩 `>= 44×44px` 触控区），私密抽屉改用 `12×12` 单色 SVG 锁符，提问箱收窄至 `max-w-[560px]` 信笺版心；
@@ -56,9 +56,20 @@
 
 1. **实验室全栈取消实现、单独提取延后文档（`D73`）**：
    - 「文学实验室」统一更名**「实验室」**；世界观共创降为与其余实验活动平级的子栏目，仅在 `/lab` 总厅以不可点击编目静态占位陈列，不建 `/lab/lore*` 等任何子页，旧 `/lore*` 统一 `308` 跳转 `/lab`；
-   - 全栈取消世界观四态/灰测预告页 `/_lore-teaser`/`/api/media/lore`、危机合约算分器/Web Worker 探针、双阵营 Tag BP 对决/对战组赞成票、线上关键词翻牌抽词及 `10` P6a 规则表迁移，全部被取消条款单独提取至 [`deferred/lab-deferred.md`](file:///e:/Tzimtzum/powlshaw/docs/superpowers/specs/v6/deferred/lab-deferred.md)（首行加禁建标记）；
+   - 全栈取消世界观四态/灰测预告页 `/_lore-teaser`/`/api/media/lore`、危机合约算分器/Web Worker 探针、双阵营 Tag BP 对决/对战组赞成票、线上关键词翻牌抽词及 `10` P6a 规则表迁移，全部被取消条款单独提取至 [`deferred/lab-deferred.md`](./deferred/lab-deferred.md)（首行加禁建标记）；
    - 历史实验活动作品在 `/events` 按普通活动文集同构归档展示（规则写于导语文字，取消单篇结构化规则凭证签）；底层 8 张相关表（`lore_*` 4 表 + 特活 4 表）在 Schema 中休眠保留（V6.0 零读写入口）。
 2. **前端架构、响应式与可访问性一致性修正（`D74`）**：
    - **壳层与目录修正**：`app/(book)` 仅留 `/works/*` 与共读章节沉浸阅读页；`/authors`、`/inbox`、`/desk/*` 归 `app/(editorial)`（`/desk/editor*` 子布局隐顶栏）；内部 403 路由目录修正为 URL 编码 `app/%5Fforbidden/`；
    - **令牌与断点对齐**：`zone-tokens.ts` 消除 `00`/`02` 冲突收敛为 5 色区（`core / prologue / salon / wander / works`）；`@theme inline` 显式锁定 `640 / 1024 / 1280` 断点并清除 `768px`；`--measure-book` 加 `min(100%, ...)` 防 `390px` 窄屏溢出；圆滴气泡数字统一为 `var(--font-en)`；`<Icon />` 强制封装 `lucide-react` 覆写 `1.35px` 方头尖角；
    - **交互与窄屏补全**：顶栏 4 枚素纸点收进昼夜钮 Popover（目标 `>= 24×24px`）、`个人ID▾` 超 8 字省略；`ArictiaButton` 升为 `14px/500` + `pointer: coarse` `44px` + `:focus-visible` `2px` 外焦点环；门廊随机短句改用 `SSR pool[0] + 首帧前同步内联脚本替换`（移除未核实的 `use(browser())`）；补完 `CycleWheel` 吸顶/接缝标/`EditionStrip`、`/reviews` 总览页与 `< 1024px` 默认读本及句末截断、`/wander` 窄屏等比画布 + 底抽屉 + `+ 落字` + `<= 2000` 字符引用式 Hash + `document.fonts.ready` 竖排逐字 PNG 导出 + 键盘微移、检索快捷键按平台显示 `⌘K` / `Ctrl K`。
+
+---
+
+## 五、跨站生态对标复审、二审纠偏与远期分流（2026-12-05 · `D75`）
+
+1. **零表迁移体验深化、二审纠偏与五重前端安全护栏**：
+   - 视觉、无障碍与渲染门禁：`verify-tokens-contrast.mjs` 增设 `#9E3E37` 禁作交互边框/激活态静态扫描、拦截 `/\b(?:max-)?md:/` 失效断点前缀，并对全部半透明状态色与纸晕执行 4×2 素纸 `culori` alpha 合成对比度校验；`SilkLayer` 纠偏回归为纯文档流 `<svg>`（一次性批量缓存相对 `offsetTop/Left` + `ResizeObserver` `120ms` 防抖，规避全高 `2x` `<canvas>` 在 Safari 超 `16.77MP` 白屏与滚动监听同步回流）；三大高危前端组件（`CycleWheel`+`EditionStrip`、`SilkLayer` 纯 `<svg>`、空房间 Canvas 2D 竖排标点导出）全部纳入 P1-UI `specimen` 样张先行签收；首页 `10` → 正赛 `10` 支持桌面 `>= 1024px` 条件 `<ViewTransition>`（禁嵌挂起 `<Suspense>`、设 `width: fit-content`、过渡完成显式路由焦点，样张不达标即降级）；合订本导出限流拉图并发 `<= 3` 并即时释存防移动 Safari OOM；
+   - 个人主页与单篇阅读：点格子轻卡复用 `work_marks.short_memo`/`tags_json` 补齐随手记与氛围词；单篇增 `<del>` 删除线 + `<ins>` 底划线形色双编码修订 Diff、**作者显式勾选 `shareCustomCssSource`（默认关闭防隔离马甲注释掉马）且已揭面公开**时开放只读「查看装帧源码」抽屉（含首段 `/* 装帧手记 */` 提取），以及文末「卷内前后邻篇（盲审期严格按 `SHA256(event_id + work_id)` 乱序）+ ✜ 随机串门」；
+   - 活动、评议、共读与讨论室：活动/正赛卷尾复用 `capabilities_config_json.talkSummaryThreadId` 增补「本届创作谈纪要 ↗」关联位；评议维持未评前软折叠边界，增可折叠非强制灵感词与读本高频引述段落聚合；讨论室与评议新增桌面单例轻悬停作品片段预览（`GET /api/works/[slug]/preview`，`@supports` 锚点渐进增强 + `aria-describedby` 禁抢焦点，脱敏且非递归）；共读以零迁移哨兵 `paragraph_index = -1` 增补「整章总批」与进度矩阵「向前顺推（带防剧透确认）」；讨论室 `NOTES` 增行内 `@作品名` 微卡与已揭面公开原创书摘一键流转，`THREADS` 文末自动呈现「本帖提及篇目」书目索引；
+   - 门廊与空房间：门廊音轨锁默认音量 `0.25–0.3` + `800ms` 渐入淡出；空房间补齐满 `24` 块即时温和提示、桌面选中块边角拖拽旋转微柄、按 `sourceKind`/铜版池过滤抽取、桌面空白框选多移与开放 `.canvas`（JSON Canvas v1.0）导出（彻底排除空房间白噪音）；`@powlshaw/contracts` 沉淀竖排 CJK 标点映射、装帧手记提取与 `.canvas` 导出纯函数及单测。
+2. **V6.1+ 演进与实验室四梯队溯源升级蓝图归档**：精简高维护包袱（砍掉 Vivliostyle 双引擎、外站嵌入挂件与空房间白噪音），将 24 站一手溯源挖掘的高价值机制（单篇认领「整场归并 vs 脱离临时名断星轨」防掉马双模式、个人年度阅读手账/往年今日/标本总目录、交换写作 Yuletide 救场池三件套、BP 响应式 + `?stream=true` 创作谈投屏与最长反击链、`pawlkmon go` 服务端掩码 + 自定义群猜链、接龙服务端真截断与世界观故事序/时间序双轨时间轴）完整归档于 [`deferred/v6.1-roadmap.md`](./deferred/v6.1-roadmap.md)（首行标注非 V6.0 实施范围，严守 `D73`）。

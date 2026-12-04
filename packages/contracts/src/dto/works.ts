@@ -1,28 +1,36 @@
-import type { AuthorRow } from "../entities/identity";
+import { extractVisibleText } from "../algorithms/word-count.ts";
+import type { AuthorRow } from "../entities/identity.ts";
 import type {
   CommentRow,
   WorkAuthorRow,
   WorkChapterRow,
   WorkMarkRow,
   WorkRow,
-} from "../entities/works";
+} from "../entities/works.ts";
 
 export interface PublicWorkDto {
   slug: string;
   title: string;
   subtitleHook: string;
+  /** V6 optional author-authored motif tag (`04 §5`, `D69`). */
+  motifTag: string;
   structureMode: WorkRow["structure_mode"];
   wordCount: number;
   layoutPreset: WorkRow["layout_preset"];
   allowRobotsIndex: boolean;
 }
 
+const ulidPattern = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i;
+
 export function toPublicWorkDto(work: WorkRow): PublicWorkDto | null {
-  if (work.visibility !== "published") return null;
+  if (work.visibility !== "published" || work.slug.length === 0 || ulidPattern.test(work.slug)) {
+    return null;
+  }
   return {
     slug: work.slug,
     title: work.title,
     subtitleHook: work.subtitle_hook,
+    motifTag: work.motif_tag,
     structureMode: work.structure_mode,
     wordCount: work.word_count,
     layoutPreset: work.layout_preset,
@@ -91,6 +99,112 @@ export interface PublicWorkReadingDto {
   contentHtml: string;
   sidenotes: PublicWorkSidenoteDto[];
   bgm: PublicWorkBgmDto | null;
+}
+
+/**
+ * Single-layer hover snippet preview payload for `GET /api/works/[slug]/preview` (`01 §3`, `06 §3.1`, `08 §3.2`, `D75`).
+ * Strictly plain-text excerpt (zero raw HTML), never leaks `user_id`, ULIDs, or unrevealed real author names.
+ */
+export interface WorkHoverPreviewDto {
+  readonly slug: string;
+  readonly title: string;
+  readonly motifTag: string;
+  readonly bylines: PublicWorkBylinesDto;
+  readonly wordCount: number;
+  readonly excerpt: string;
+  readonly isRevealed: boolean;
+}
+export type WorkHoverPreviewDTO = WorkHoverPreviewDto;
+
+export const WORK_HOVER_PREVIEW_MAX_EXCERPT_CHARS = 120 as const;
+
+export function toWorkHoverPreviewDto(
+  work: WorkRow,
+  bylines: PublicWorkBylinesDto,
+  audience: "guest" | "member" = "guest",
+  customExcerptPlainText?: string,
+): WorkHoverPreviewDto | null {
+  if (work.slug.length === 0 || ulidPattern.test(work.slug)) {
+    return null;
+  }
+  if (work.visibility === "members_only") {
+    if (audience !== "member") return null;
+  } else if (work.visibility !== "published") {
+    return null;
+  }
+
+  const rawSource =
+    customExcerptPlainText !== undefined
+      ? customExcerptPlainText
+      : work.subtitle_hook.trim().length > 0
+        ? work.subtitle_hook
+        : extractVisibleText(work.content_html, "count");
+  const normalized = rawSource.replace(/\s+/gu, " ").trim();
+  const chars = Array.from(normalized);
+  const excerpt =
+    chars.length <= WORK_HOVER_PREVIEW_MAX_EXCERPT_CHARS
+      ? normalized
+      : `${chars
+          .slice(0, WORK_HOVER_PREVIEW_MAX_EXCERPT_CHARS - 2)
+          .join("")
+          .trimEnd()}……`;
+
+  return {
+    slug: work.slug,
+    title: work.title,
+    motifTag: work.motif_tag,
+    bylines,
+    wordCount: work.word_count,
+    excerpt,
+    isRevealed: bylines.kind === "signed",
+  };
+}
+
+/**
+ * Read-only CSS source gate for `[ 查看装帧源码 ]` drawer (`04 §3.2`, `D75`).
+ * Strictly returns `null` unless:
+ * 1. `work.visibility === "published"`,
+ * 2. `isRevealed` (`bylines.kind === "signed"`, preventing blind-review CSS style fingerprinting),
+ * 3. the author explicitly opted in via `typography_config_json.shareCustomCssSource === true`
+ *    (default `false`, preventing accidental raw CSS comment leaks on 13-plane `strictly_isolated` aliases),
+ * 4. and `raw_custom_css` is non-empty.
+ */
+export function toPublicCustomCssSource(
+  work: Pick<WorkRow, "visibility" | "raw_custom_css" | "typography_config_json">,
+  bylines: PublicWorkBylinesDto,
+): string | null {
+  if (work.visibility !== "published" || bylines.kind !== "signed") {
+    return null;
+  }
+  const typographyCfg = readJson(work.typography_config_json);
+  if (!isRecord(typographyCfg) || typographyCfg.shareCustomCssSource !== true) {
+    return null;
+  }
+  const trimmed = work.raw_custom_css.trim();
+  return trimmed.length > 0 ? work.raw_custom_css : null;
+}
+
+/**
+ * Extracts an optional Taper-style leading `/* ... *\/` artist note from opted-in `raw_custom_css` (`04 §3.2`, `D75`).
+ */
+export function extractCustomCssArtistNote(rawCss: string): {
+  readonly artistNote: string | null;
+  readonly cssBody: string;
+} {
+  const match = /^\s*\/\*([\s\S]*?)\*\/\s*/u.exec(rawCss);
+  if (!match) {
+    return { artistNote: null, cssBody: rawCss.trim() };
+  }
+  const cleanedNote = (match[1] ?? "")
+    .split(/\r?\n/u)
+    .map((line) => line.replace(/^\s*\*\s?/u, "").trimEnd())
+    .join("\n")
+    .trim();
+  const remainder = rawCss.slice(match[0].length).trim();
+  if (cleanedNote.length === 0) {
+    return { artistNote: null, cssBody: remainder };
+  }
+  return { artistNote: cleanedNote, cssBody: remainder };
 }
 
 function readJson(text: string | null): unknown {

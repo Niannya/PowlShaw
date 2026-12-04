@@ -1,13 +1,13 @@
-import type { WorkVisibility } from "../constants.js";
+import type { WorkVisibility } from "../constants.ts";
 import type {
   AskboxItemRow,
   ReviewCitationRow,
   ReviewPassVote,
   ReviewPostscriptRow,
   ReviewRow,
-} from "../entities/reviews.js";
+} from "../entities/reviews.ts";
 
-const removedReviewLabel = "[原评议已移除]";
+const removedReviewLabel = "[原评议已移除]" as const;
 
 export type ReviewAudience = "guest" | "member";
 
@@ -23,11 +23,16 @@ function canReadScope(scope: ReviewReadScope, audience: ReviewAudience): boolean
   return scope.kind === "tea_room" || canReadWork(scope.visibility, audience);
 }
 
+/**
+ * Public/member review DTO (`06 §4 R1`, `D71`, `D72`).
+ * Strictly omits `reviewer_user_id` and `judge_id` so free-alias reviews stay zero-bound to accounts.
+ */
 export type ReviewDto =
   | { kind: "removed"; label: typeof removedReviewLabel }
   | {
       kind: "review";
-      judgePersonaAlias: string;
+      judgeDisplayName: string;
+      isBoundJudge: boolean;
       bodyHtml: string;
       isLongReview: boolean;
       passVote: ReviewPassVote | null;
@@ -38,7 +43,6 @@ export function toReviewDto(
   row: ReviewRow,
   scope: ReviewReadScope,
   audience: ReviewAudience,
-  judgePersonaAlias: string,
   showPassTicket: boolean,
 ): ReviewDto | null {
   if ((row.submission_id === null) !== (scope.kind === "tea_room")) return null;
@@ -46,10 +50,10 @@ export function toReviewDto(
   if (row.deleted_at !== null) return { kind: "removed", label: removedReviewLabel };
   return {
     kind: "review",
-    judgePersonaAlias,
+    judgeDisplayName: row.judge_display_name,
+    isBoundJudge: row.judge_id !== null,
     bodyHtml: row.body_html,
     isLongReview: row.is_long_review === 1,
-    // This is the published review mark under a limited alias, not an anonymous match ballot.
     passVote: scope.kind === "work" && showPassTicket ? row.pass_vote : null,
   };
 }
@@ -116,16 +120,16 @@ export function toReviewPostscriptDto(
 }
 
 export interface ReviewSecondDto {
-  judgePersonaAlias: string;
+  judgeDisplayName: string;
 }
 
 /** Named seconds use a joined, event-scoped persona, not the junction row or its FK. */
 export function toReviewSecondDto(
-  judgePersonaAlias: string,
+  judgeDisplayName: string,
   scope: ReviewReadScope,
   audience: ReviewAudience,
 ): ReviewSecondDto | null {
-  return canReadScope(scope, audience) ? { judgePersonaAlias } : null;
+  return canReadScope(scope, audience) ? { judgeDisplayName } : null;
 }
 
 export interface AskboxItemDto {

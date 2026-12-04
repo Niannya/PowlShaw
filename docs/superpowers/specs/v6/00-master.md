@@ -2,7 +2,7 @@
 
 > 状态：终审定稿待实施 ｜ 日期：2026-12-05（V6.0 全面重构：废除防御式审美黑名单，确立「Layer 0 刚性底线 + Layer 1 一纸四案素纸骨相 + Layer 2 分区 4% 印色白名单」三层治理；重塑全局单层顶栏、循环转轮正赛/活动、悬链红丝评议与匿名自由署名写评、素铅银灰白立方空房间、去绿底 `NOTES / THREADS` 讨论室、单栏浮层共读与 `/lab` 实验室静态总厅） ｜ 取代：`../v5/00-master.md`（V5.10.1，保留只读对照）
 >
-> 本总纲只写**全局约束**：意图、三层治理体系、决策记录（`D01`–`D74`）、设计系统摘要、信息架构、权限/缓存/SEO 矩阵、技术架构、数据模型总览与实施路线。各模块界面、规则、数据表与验收标准写在同目录 `01`–`10` 中（延后不实施的实验室条款单独归档于 `deferred/lab-deferred.md`）；模块规格与总纲冲突时，以总纲为准。
+> 本总纲只写**全局约束**：意图、三层治理体系、决策记录（`D01`–`D75`）、设计系统摘要、信息架构、权限/缓存/SEO 矩阵、技术架构、数据模型总览与实施路线。各模块界面、规则、数据表与验收标准写在同目录 `01`–`10` 中（延后不实施的实验室条款单独归档于 `deferred/lab-deferred.md`，V6.1+ 演进路线图归档于 `deferred/v6.1-roadmap.md`）；模块规格与总纲冲突时，以总纲为准。
 
 ---
 
@@ -57,7 +57,7 @@ V6 彻底废除 V5（`00` §1.4、`02` §1.1 及各篇）将审美偏好写死�
 
 ---
 
-## 2. 决策记录（`D01`–`D74`）
+## 2. 决策记录（`D01`–`D75`）
 
 ### 2.1 继承与保留的工程/业务基线（`D01`–`D28`、`D46`–`D56`）
 
@@ -69,7 +69,7 @@ V5.10.1 中全部工程、架构、安全、权限、检索、上传、盲审、
   - `D23 / D30`：依 **`D73`**，世界观共创、危机合约、交换写作、接龙写作、文学地图、双阵营 Tag BP 对决与 `pawlkmon go` 全部纳入 `/lab`（更名「**实验室**」）仅作不可点击静态占位陈列，全栈取消 V6.0 实现并单独提取至 `deferred/lab-deferred.md`（相关 8 张数据表休眠保留于 Schema 中）；V6 确定的**四大创新能力全部列入 V6.0 首期必建（见 D71）**。
   - `D31–D45、D57–D67`：全部视觉/版式旧决策已按「三层治理」完成处置——安全/无障碍/对比度/热区/防溢出规则升入 Layer 0；和纸/双层厚报头/固定 `3+9`/固定三栏/外刊禁图标/全站 `0px` 等硬禁令废除，由下述 **`D68`–`D74`** 取代（完整逐条映射见附录 C）。
 
-### 2.2 V6.0 核心新增与重构决策（`D68`–`D74`）
+### 2.2 V6.0 核心新增与重构决策（`D68`–`D75`）
 
 | # | 决策 | 来源 |
 | --- | --- | --- |
@@ -80,6 +80,7 @@ V5.10.1 中全部工程、架构、安全、权限、检索、上传、盲审、
 | **D72** | **V6 数据库增量字段与空状态硬门禁**：在既有 50 张表架构上精准追加 V6 字段（不拆散核心骨架）：`works.motif_tag`（作者自拟风物轻签）、`reviews.judge_display_name` + `reviews.reviewer_user_id`（`judge_id` 转为可空兼容自由署名与历史数据）、`event_tracks.track_variant` 增 `'literary'`、`salon_posts.channel`（`'notes' \| 'threads'`）+ `salon_posts.referenced_work_ids_json`、`bulletins.detail_markdown` / `detail_html`（首页公告手风琴）；同时按 `refactoring-ui §8.4` 要求，所有 V6 新增页面与分区必须定义零数据排印空状态并在空态隐藏无效筛选条。 | V6 审计与终审 |
 | **D73** | **实验室（`/lab`）全栈取消实现、仅保留静态占位总厅与休眠表**：①「文学实验室」更名为**「实验室」**；世界观共创降为与其余实验企划平级的子栏目，全站只建 `/lab` 一个静态总厅页，以**不可点击**的纯排印编目陈列 7 项企划（`世界观共创 / 危机合约 / 交换写作 / 接龙写作 / 文学地图 / BP 对决 · 待上线`、`pawlkmon go · 策划中`），不建 `/lab/lore*` 等任何子页，旧 `/lore*` 统一 `308` 跳转 `/lab`；② 全栈取消世界观四态/灰测预告页 `/_lore-teaser`/`/api/media/lore`/双链乐观锁，以及危机合约算分器、Web Worker 探针、双阵营 Tag BP 对决、对战组投票、线上关键词翻牌抽词与 `10` P6a 规则表迁移，被取消内容完整归档于 `deferred/lab-deferred.md`；③ 历史实验活动作品在 `/events` 按普通活动文集同构展示（规则写于活动导语文字，取消单篇结构化规则凭证卡）；④ 底层 8 张实验室/特活数据表（`lore_*` 4 表 + `event_participations` / `rule_snapshots` / `event_match_groups` / `event_match_votes` 4 表）在 Schema 中**休眠保留**（V6.0 零读写入口），确保将来激活零迁移。 | V6 前端审阅拍板 |
 | **D74** | **前端工程审阅、壳层归属与响应式/可访问性精修收口**：① **壳层归属**：`(book)` 内书沉浸层严格仅留 `/works/*` 与 `/reading/[slug]/[chapter]`；`/authors/[slug]`、`/inbox`、`/desk/*` 归 `(editorial)` 外刊 `58px` 顶栏（`/desk/editor*` 以子布局隐藏全局顶栏防双栏叠高）；② **色区与断点**：`zone-tokens.ts` 统一为 5 色区（`core / prologue / salon / wander / works`），Tailwind `@theme` 显式锁定 `640 / 1024 / 1280` 断点并清除全套规格中的 `768px`；`--measure-book` 修正为 `min(100%, clamp(32em, 40em, 720px))` 防窄屏溢出；③ **门廊与顶栏**：门廊短句改用 `SSR pool[0] + 首帧前同步内联脚本随机替换`（废除未核实的 `use(browser())`，零首帧空白）；4 枚素纸点收进昼夜钮浮层（每项 `>= 24×24px`），检索快捷键按平台显示 `⌘K` / `Ctrl K`；④ **组件补完**：补齐 `CycleWheel` 吸顶/接缝标/`EditionStrip` 窄屏条/键盘语义、`/reviews` 总览页与摘句句末截断及 `< 1024px` 默认读本、`/wander` 窄屏等比明信片画布 + 底抽屉 + `+ 落字` 按钮 + `<= 2000` 字符引用式 Hash + `document.fonts.ready` 竖排逐字导出 + 键盘微移、`<Icon />` 强制封装 `lucide-react` 方头细线、内书眉栏 `sticky + transform` 上收与动态 `--shell-visible-h`。 | V6 前端审阅拍板 |
+| **D75** | **跨站审阅零迁移体验深化、防错纯算法与三大高危组件样张先行**：① **样张先行与渲染/无障碍五重护栏**：P1-UI `specimen` 定调页先行打样并四视口验收 `CycleWheel`+`EditionStrip`、`SilkLayer` 纯文档流 `<svg>`（一次性批量缓存相对 `offsetTop/Left` + `ResizeObserver` `120ms` 防抖重算，废除会在 Safari 超 `16.77MP` 白屏的全高 `2x` `<canvas>` 双层与滚动监听同步回流）与空房间 Canvas 2D 竖排 CJK 标点渲染器（`packages/contracts` 沉淀纯函数与单测）；`verify-tokens-contrast.mjs` 增设夜间 `#9E3E37` 禁作交互边框/激活图形、拦截 `/\b(?:max-)?md:/` 失效断点前缀，以及全部半透明派生色在 4×2 素纸上的 `culori` alpha 合成对比度校验；首页→正赛 `10` 支持桌面 `>= 1024px` 条件 `<ViewTransition>`（两端严禁嵌于挂起 `<Suspense>` 内，共享数字设 `width: fit-content` 并在过渡结束显式路由无障碍焦点，样张不达标即降级）；合订本前端导出限流拉图并发 `<= 3`（`BINDERY_IMAGE_FETCH_CONCURRENCY`）并即时释存防移动端 WebKit OOM；② **单篇与个人主页**：点格子轻卡复用 `work_marks.short_memo`（80 字轻引导）与 `tags_json`（1–2 氛围词）；单篇增补 `<del>` 删除线 + `<ins>` 底划线形色双编码修订 Diff、**作者显式勾选 `shareCustomCssSource`（默认关闭防隔离马甲注释掉马）且已揭面公开**时开放只读「查看装帧源码」抽屉（支持提取首段 `/* 装帧手记 */`），以及文末「卷内前后邻篇（盲审期严格按 `SHA256(event_id + work_id)` 确定性乱序）+ ✜ 随机串门」；③ **活动、评议、共读与讨论室**：活动/正赛卷尾复用 `capabilities_config_json.talkSummaryThreadId` 零改表增补「本届创作谈纪要 ↗」关联位闭环《破晓旧制》；评议维持未评前软折叠边界（保留展卷红丝实时生长感），增可折叠非强制灵感词与读本高频引述段落聚合；讨论室与评议新增桌面单例轻悬停作品片段预览（`GET /api/works/[slug]/preview`，`@supports` 锚点定位渐进增强 + `aria-describedby` 禁悬停抢焦点，脱敏且非递归）；共读以零迁移哨兵 `paragraph_index = -1` 增补「整章总批」及进度矩阵「向前顺推（带防剧透确认）」；讨论室 `NOTES` 支持行内 `@作品名` 微卡与已揭面公开原创书摘一键流转，`THREADS` 文末复用 `referenced_work_ids_json` 自动呈现「本帖提及篇目」书目索引；④ **门廊与空房间**：门廊隐藏音轨锁默认音量 `0.25–0.3` + `800ms` 渐入淡出；空房间同步写明满 `24` 块温和提示、桌面选中块边角拖拽直接旋转微柄、按 `sourceKind`/铜版池过滤抽取、桌面空白框选多移与开放 `.canvas`（JSON Canvas v1.0）导出（彻底拒绝引入空房间白噪音）；⑤ **远期分流**：其余跨界提案与实验室四梯队溯源升级蓝图统一归档于 `deferred/v6.1-roadmap.md`（非 V6.0 实施范围，严守 `D73`）。 | V6 跨站对标与二审复核拍板 |
 
 ---
 
@@ -154,6 +155,7 @@ SEO 默认值（D05）：全站默认 `noindex, nofollow`；下表「可收录�
 | `/authors/[slug]` 公开面 | 全部（私密抽屉经 `ps_logged_in=1` 按需私有请求） | 本人编辑 | 否（作者可按笔名开启） | 公开主体纯无状态 `'use cache'` + `cacheTag('author:' + slug)` |
 | `/desk/*`、`/inbox` | 本人 / 对应角色 | 同左 | 否（强制） | 未登录 `307` 跳 `/login?next=...`（防开放重定向）；越权 `proxy.ts` 返真 `403`；全量 `private, no-store` |
 | `/api/media/*`、`/api/private/media/*` | 经 `media_assets` O(1) 实时查权 | 仅经 `upload_jobs` 状态机 | 否 | 路由本身不进共享缓存；验权通过签发 `120s` R2 Presigned GET `307`（非公开/草稿/共读强制附 `response-cache-control=private, no-store`）；扉页音频放行只读音频流 |
+| `GET /api/works/[slug]/preview` | 全部（按当前身份与盲审状态实时脱敏） | — | 否 | 支撑讨论室与评议单层轻悬停作品片段预览（`D75`）；仅公开已发布作品可走公开短缓存，`members_only` 仅登录后返回并强制 `withPrivateNoStore()`，无权/未释放返 `404`/`403` 且绝不泄露未揭面真名或 `user_id` |
 | `/fonts/*`、`/etchings/*`、`/textures/*` | 全部 | 构建期带指纹产出 | 允许 | `public, max-age=31536000, immutable` |
 
 ---

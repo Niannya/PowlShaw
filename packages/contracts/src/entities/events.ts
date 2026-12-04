@@ -1,25 +1,13 @@
-import type {
-  EventAccentKey,
-  EventEmblemAssetKey,
-  FactionKey,
-  TrackVariant,
-} from "../constants.js";
+import type { EventEmblemAssetKey, TrackVariant } from "../constants.ts";
 
-/** Storage rows for 05 §5, before any visibility filtering. JSON TEXT stays serialized. */
+/** Storage rows for 05 §5 (4 active + 4 D73 dormant tables). JSON TEXT stays serialized. */
 export type EventCategory = "powlshaw_main" | "special_event";
 export type EventStatus = "prep" | "writing" | "review" | "talk" | "archived";
 export type EventBlindReleaseMode = "immediate" | "at_deadline";
 export type EventAdvancementStatus =
   "none" | "passed" | "finalist" | "loss_once" | "eliminated" | "withdrawn";
-export type EventParticipationType =
-  | "keyword_nomination"
-  | "prompt_proposal"
-  | "prompt_vote"
-  | "blind_draw_assignment"
-  | "author_homage_guess"
-  | "cowrite_team_glossary";
 
-/** events */
+/** events (active in V6.0; `active_rule_snapshot_id` & `accent_key` are dormant and kept null). */
 export interface EventRow {
   id: string;
   parent_event_id: string | null;
@@ -35,19 +23,21 @@ export interface EventRow {
   require_submission_audit: 0 | 1;
   enable_pass_ticket: 0 | 1;
   capabilities_config_json: string;
+  /** Dormant under D73; always `null` in V6.0. */
   active_rule_snapshot_id: string | null;
   manifesto_markdown: string;
   errata_log_json: string;
   writing_deadline_at: string | null;
   review_deadline_at: string | null;
   emblem_asset_key: EventEmblemAssetKey | null;
-  accent_key: EventAccentKey | null;
+  /** Dormant under D73/D74; V6 events use `core` vermilion zone. */
+  accent_key: string | null;
   cover_numeral: string | null;
   sort_order: number;
   created_at: string;
 }
 
-/** event_tracks */
+/** event_tracks (active in V6.0; `track_variant` includes `'literary'` per D69). */
 export interface EventTrackRow {
   id: string;
   event_id: string;
@@ -59,7 +49,7 @@ export interface EventTrackRow {
   sort_order: number;
 }
 
-/** event_judges */
+/** event_judges (active in V6.0; `user_id` is NULLABLE ON DELETE SET NULL with partial unique index). */
 export interface EventJudgeRow {
   id: string;
   event_id: string;
@@ -70,42 +60,48 @@ export interface EventJudgeRow {
   created_at: string;
 }
 
-/** event_submissions */
+/** event_submissions (active in V6.0; experimental columns remain null/default under D73). */
 export interface EventSubmissionRow {
   id: string;
   event_id: string;
   track_id: string;
+  /** Dormant under D73; always `null` in V6.0. */
   match_group_id: string | null;
   work_id: string;
   initial_submitted_at: string;
   advancement_status: EventAdvancementStatus;
-  faction_key: FactionKey | null;
+  /** Dormant under D73; always `null` in V6.0. */
+  faction_key: string | null;
+  /** Dormant under D73; always `0` in V6.0. */
   is_coach_ambush: 0 | 1;
   awarded_points: number | null;
   decided_by_id: string | null;
   decided_at: string | null;
   manual_result_label: string | null;
   selected_keywords_json: string;
+  /** Dormant under D73; always `null` in V6.0. */
   pinned_rule_snapshot_id: string | null;
+  /** Dormant under D73; always `null` in V6.0. */
   chosen_traits_result_json: string | null;
+  /** Dormant under D73; always `null` in V6.0. */
   map_or_sandbox_meta_json: string | null;
   sort_order: number;
 }
 
-/** event_participations */
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface EventParticipationRow {
   id: string;
   event_id: string;
   user_id: string | null;
   author_id: string | null;
   display_alias: string;
-  participation_type: EventParticipationType;
+  participation_type: string;
   payload_json: string;
   overridden_by_curator: 0 | 1;
   updated_at: string;
 }
 
-/** rule_snapshots */
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface RuleSnapshotRow {
   id: string;
   event_id: string;
@@ -115,7 +111,7 @@ export interface RuleSnapshotRow {
   created_at: string;
 }
 
-/** event_match_groups */
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface EventMatchGroupRow {
   id: string;
   event_id: string;
@@ -129,7 +125,7 @@ export interface EventMatchGroupRow {
   created_at: string;
 }
 
-/** event_match_votes — strictly internal, even for organizers. */
+/** @deprecated D73 dormant table — schema preserved, zero read/write in V6.0. */
 export interface EventMatchVoteRow {
   id: string;
   event_id: string;
